@@ -1,52 +1,46 @@
 #!/usr/bin/env bash
-# Instalación en un VPS Ubuntu 24.04 limpio (Hetzner, OVH, DigitalOcean…). Ejecutar como root:
-#   curl -fsSL https://raw.githubusercontent.com/kourtincat/2611_zgzdesplazate/main/deploy/setup-vps.sh | bash -s -- tu-dominio.es
-# Antes: el registro DNS A (y AAAA) de tu-dominio.es y www.tu-dominio.es debe apuntar a la IP del VPS.
+# Instala ZGZ Desplázate en un VPS ya preparado con server-base.sh (Node 22 + Caddy con /etc/caddy/sites/).
+# Ejecutar como root:   bash setup-vps.sh desplazate.kourtin.com
+# Antes: el DNS del (sub)dominio debe apuntar a la IP del VPS (registros A/AAAA, o un comodín *.tudominio).
 set -euo pipefail
-DOMAIN="${1:?Uso: setup-vps.sh tu-dominio.es}"
+SITE="${1:?Uso: setup-vps.sh subdominio.tudominio.com}"
 REPO="https://github.com/kourtincat/2611_zgzdesplazate.git"
 APP=/opt/zgz-desplazate
 
-apt-get update
-apt-get install -y curl git ca-certificates gnupg debian-keyring debian-archive-keyring apt-transport-https ufw unattended-upgrades
-
-# Node 22 (NodeSource)
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt-get install -y nodejs
-
-# Caddy (repositorio oficial)
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-apt-get update && apt-get install -y caddy
+command -v node >/dev/null && command -v caddy >/dev/null || { echo "Falta la base: ejecuta antes server-base.sh"; exit 1; }
 
 # Usuario sin privilegios y código
 id zgz >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin zgz
 if [ ! -d "$APP/.git" ]; then git clone "$REPO" "$APP"; fi
+chown -R zgz:zgz "$APP"
+git config --system --add safe.directory "$APP" 2>/dev/null || true
 cd "$APP"
-npm ci && npm run build
-mkdir -p data && chown -R zgz:zgz "$APP"
+sudo -u zgz mkdir -p data
+sudo -u zgz npm ci --no-audit --no-fund
+sudo -u zgz env NODE_OPTIONS=--max-old-space-size=768 npm run build
 
 # Variables (el token del buzón se genera una vez y se guarda aquí)
 if [ ! -f /etc/zgz-desplazate.env ]; then
   cat > /etc/zgz-desplazate.env <<ENV
 PORT=8080
 HOST=127.0.0.1
-SITE_URL=https://$DOMAIN
+SITE_URL=https://$SITE
 FEEDBACK_TOKEN=$(openssl rand -hex 24)
 ENV
   chmod 600 /etc/zgz-desplazate.env
 fi
 
 cp deploy/zgz-desplazate.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now zgz-desplazate
+systemctl daemon-reload && systemctl enable zgz-desplazate && systemctl restart zgz-desplazate
 
-# Caddy con el dominio
-cp deploy/Caddyfile /etc/caddy/Caddyfile
-mkdir -p /etc/systemd/system/caddy.service.d
-printf '[Service]\nEnvironment=DOMAIN=%s\n' "$DOMAIN" > /etc/systemd/system/caddy.service.d/domain.conf
-systemctl daemon-reload && systemctl restart caddy
+# Su sitio en Caddy (HTTPS automático)
+# (mismo contenido que deploy/Caddyfile; sin directiva «log»: no se guardan registros de acceso ni IPs)
+cat > /etc/caddy/sites/zgz-desplazate.caddy <<CADDY
+$SITE {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:8080
+}
+CADDY
+caddy validate --config /etc/caddy/Caddyfile >/dev/null && systemctl reload caddy
 
-# Cortafuegos: sólo SSH y web
-ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
-
-echo "Listo: https://$DOMAIN  (token del buzón en /etc/zgz-desplazate.env)"
+echo "Listo: https://$SITE  (token del buzón en /etc/zgz-desplazate.env)"

@@ -19,22 +19,31 @@
 
 Avanza podría bloquear peticiones que vengan de centros de datos. Si pasa, se verá en `/api/health` y habría que bajar el ritmo del grabador (`COLLECT_BUDGET`) o cambiar de proveedor.
 
-## Pasos con un VPS (Ubuntu 24.04)
-1. Crea el servidor (Ubuntu 24.04) y añade tu clave SSH.
-2. En tu proveedor de dominio, crea los registros `A` de `tu-dominio.es` y de `www` apuntando a la IP del servidor (y `AAAA` si hay IPv6).
-3. Entra por SSH como root y ejecuta:
+## En producción
+Publicada en **https://desplazate.kourtin.com**: VPS Hetzner CPX02 (1 vCPU, 1 GB + 2 GB de swap, Nuremberg), dominio en Cloudflare con
+registros `A`/`AAAA` para `@` y `*` en «DNS only». El mismo servidor aloja otros proyectos, cada uno en su subdominio.
+
+## Pasos con un VPS (Ubuntu 24.04 o 26.04), un proyecto por subdominio
+1. Crea el servidor y añade tu clave SSH.
+2. En el DNS de tu dominio, registros `A` (y `AAAA`) de `@` y `*` apuntando a la IP del servidor: cualquier subdominio llega solo.
+3. Una vez por servidor, la base compartida (actualizaciones automáticas, swap, cortafuegos, Node 22 y Caddy con un fichero por sitio en `/etc/caddy/sites/`):
    ```bash
-   curl -fsSL https://raw.githubusercontent.com/kourtincat/2611_zgzdesplazate/main/deploy/setup-vps.sh | bash -s -- tu-dominio.es
+   ssh root@IP 'bash -s' < deploy/server-base.sh
    ```
-   El script instala Node 22 y Caddy, que se encarga del HTTPS automático. También crea un usuario sin privilegios, compila la web y la deja como servicio (`systemd`). Por último activa el cortafuegos y genera el token del buzón de sugerencias en `/etc/zgz-desplazate.env`.
-4. Para actualizar a la última versión de GitHub:
+4. Instalar la web en su subdominio:
+   ```bash
+   ssh root@IP 'bash -s -- desplazate.tudominio.com' < deploy/setup-vps.sh
+   ```
+   Crea un usuario sin privilegios, compila la web, la deja como servicio (`systemd`), añade su sitio a Caddy (HTTPS automático) y genera el token del buzón de sugerencias en `/etc/zgz-desplazate.env`.
+5. Para actualizar a la última versión de GitHub:
    ```bash
    bash /opt/zgz-desplazate/deploy/update.sh
    ```
-5. Para leer las sugerencias:
+6. Para leer las sugerencias (en el servidor):
    ```bash
-   curl -H "Authorization: Bearer $(grep FEEDBACK_TOKEN /etc/zgz-desplazate.env | cut -d= -f2)" https://tu-dominio.es/api/feedback
+   curl -H "Authorization: Bearer $(grep FEEDBACK_TOKEN /etc/zgz-desplazate.env | cut -d= -f2)" http://127.0.0.1:8080/api/feedback
    ```
+7. Limpieza: `/etc/cron.daily/zgz-desplazate-limpieza` comprime cada noche los snapshots en bruto de más de 35 días y avisa en el registro del sistema si el disco pasa del 70 %.
 
 ## Pasos con Docker (Fly.io, Render, Railway o tu propio servidor)
 ```bash

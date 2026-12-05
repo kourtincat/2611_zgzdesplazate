@@ -1,10 +1,6 @@
-# Caddy: HTTPS automático (Let's Encrypt) delante del servidor Node.
-# Sin directiva «log»: Caddy no guarda registros de acceso (ni IPs) por defecto.
-{$DOMAIN} {
+# Sitio de ZGZ Desplázate para Caddy (setup-vps.sh lo copia a /etc/caddy/sites/ cambiando {$SITE} por el subdominio).
+# HTTPS automático (Let's Encrypt). Sin directiva «log»: Caddy no guarda registros de acceso (ni IPs).
+{$SITE} {
 	encode zstd gzip
 	reverse_proxy 127.0.0.1:8080
-}
-
-www.{$DOMAIN} {
-	redir https://{$DOMAIN}{uri} permanent
 }

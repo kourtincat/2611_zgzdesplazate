@@ -3,7 +3,7 @@
 set -euo pipefail
 cd /opt/zgz-desplazate
 sudo -u zgz git pull --ff-only
-sudo -u zgz npm ci
-sudo -u zgz npm run build
+sudo -u zgz npm ci --no-audit --no-fund
+sudo -u zgz env NODE_OPTIONS=--max-old-space-size=768 npm run build
 systemctl restart zgz-desplazate
 echo "Actualizado: $(git log -1 --format='%h %s')"
