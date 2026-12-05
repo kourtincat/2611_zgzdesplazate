@@ -17,7 +17,7 @@ export function lineTimes(net, stopId, rows) {
     const live = (rows || []).filter((r) => r.line === route.short.toUpperCase()).map((r) => r.min).filter((m) => m !== null).sort((a, b) => a - b);
     let t;
     if (live.length) {
-      t = live.slice(0, 2).map((m) => `<b class="live">${m === 0 ? "YA" : m + "'"}</b>`).join(" · ");
+      t = `<span class="lt-now">${live.slice(0, 2).map((m) => `<b class="live">${m === 0 ? "YA" : m + "'"}</b>`).join(" · ")}</span>`;
       // Puntualidad observada: si de media llega ≥ 2 min distinto de lo que dice Avanza, se indica.
       const a = (rows || []).find((r) => r.line === route.short.toUpperCase() && r.min === live[0])?.adj;
       if (a && Math.abs(a.real - live[0]) >= 2) t += ` <small class="adj" title="Media de ${a.n} pasos observados (${a.scope})">real ~${a.real}'</small>`;

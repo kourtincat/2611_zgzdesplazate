@@ -78,7 +78,7 @@ function pageState(name, p) {
   }
   if (name === "plan") {
     if (!p.dest) return p.origin ? `Cómo llegar desde ${p.origin.label}` : "Cómo llegar";
-    const how = p.sel === "bizi" ? " en Bizi" : p.via ? ` en ${p.via.split("-").map((x) => x.toUpperCase()).join(" + ")}` : "";
+    const how = p.sel === "bizi" ? " en Bizi" : p.via ? ` en ${p.via.split("-").map((x) => (net.byId?.[findRoute(net, x)?.id]?.tram ? "tranvía" : `línea ${x.toUpperCase()}`)).join(" + ")}` : "";
     return `Cómo llegar a ${p.dest.label}${how}`;
   }
   if (name === "place" && p.kind === "place") return `Cómo llegar a ${PLACES.find((x) => x.id === p.id)?.name || "destino"} en bus`;

@@ -278,11 +278,25 @@ export default {
     const me = trip.ride && trip.ride.route === r.id && trip.ride.dir === d.dir && trip.ride.along != null ? [{ along: trip.ride.along, kind: "me", label: "TÚ" }]
       : onBoard ? [{ along: alongFromT(d, posT), T: posT, kind: "me", label: "TÚ" }] : [];
     const etaU = (b) => (d.offsets[u] - b.T) * (b.f || 1);
+    // Tiempo en tu parada = el bus más cercano que aún no ha pasado, juntando las dos fuentes: lo que marca Avanza en tu
+    // poste (consulta cada 20 s) y la revisión de la línea entera. El número grande, la etiqueta del bus en el mapa y el
+    // tiempo de tu parada en el recorrido son siempre el mismo valor.
+    const pollNext = pollBuses[0];
+    const scanU = has ? scanBuses.filter((b) => b.T <= d.offsets[u]).map(etaU) : [];
+    const liveNext = Math.min(pollNext ? pollNext.eta : Infinity, ...scanU, ...(pollNext || scanU.length ? [] : live.filter((b) => b.T <= d.offsets[u]).map(etaU)));
+    const nextFromScan = scanU.length && (!pollNext || Math.min(...scanU) < pollNext.eta);
     const all = [...live.map((b) => ({ ...b, kind: "live" })), ...users, ...ghosts].map((b) => ({ ...b, along: b.along ?? alongFromT(d, b.T) }));
-    if (has) for (const b of all) if (b.kind === "live" && b.T <= d.offsets[u]) { const e = etaU(b); b.label = e < 45 ? "YA" : `${Math.round(e / 60)}'`; }
+    if (has) {
+      const cands = all.filter((b) => b.kind === "live" && b.T <= d.offsets[u]);
+      for (const b of cands) { const e = etaU(b); b.label = e < 45 ? "YA" : `${Math.round(e / 60)}'`; }
+      // El bus más cercano a tu parada lleva exactamente el tiempo de la tarjeta.
+      const near = cands.sort((a, b) => b.T - a.T)[0];
+      if (near && liveNext !== Infinity) near.label = liveNext < 45 ? "YA" : `${Math.round(liveNext / 60)}'`;
+    }
     setBuses(app.map, this.geom(), [...all, ...me]);
 
     const etas = d.stops.map((_, j) => {
+      if (has && j === u && liveNext !== Infinity) return `${Math.max(0, Math.round(liveNext / 60))}'`;
       const e = live.filter((b) => b.T <= d.offsets[j]).map((b) => (d.offsets[j] - b.T) * (b.f || 1));
       return e.length ? `${Math.max(0, Math.round(Math.min(...e) / 60))}'` : "";
     });
@@ -308,8 +322,6 @@ export default {
     const signals = app.social ? liveSignals(passes, u, now) : [];
 
     // Tarjeta principal
-    const pollNext = pollBuses[0];
-    const liveNext = pollNext ? pollNext.eta : Math.min(...live.filter((b) => b.T <= d.offsets[u]).map(etaU), Infinity);
     const schedNext = scheduledPasses(d, type, u, nowSec, 3 * 3600)[0];
     const habitNext = habit.find((h) => h.sec >= nowSec - 60);
     let wait = null, sub;
@@ -322,10 +334,11 @@ export default {
       wait = liveNext;
       $("eta-value").textContent = fmtEta(liveNext);
       const away = Math.max(0, Math.ceil(u - stopIndexFromT(d, d.offsets[u] - liveNext)));
-      sub = `${pollNext?.atHead ? "aún en cabecera" : away ? `a ${away} parada${away > 1 ? "s" : ""}` : "en tu parada"} · Avanza${pollNext ? `: ${pollNext.raw === 0 ? "en parada" : pollNext.raw + " min"}` : " (revisión)"}`;
+      const head = !nextFromScan && pollNext?.atHead;
+      sub = `próximo bus ${head ? "aún en cabecera" : away ? `a ${away} parada${away > 1 ? "s" : ""}` : "en tu parada"} · Avanza${!nextFromScan && pollNext ? `: ${pollNext.raw === 0 ? "en parada" : pollNext.raw + " min"}` : " (revisión de la línea)"}`;
       // Lo observado otros días para lo que anuncia Avanza ahora en este poste («dice 10, suele ser ~7»).
       const adj = this.poll_?.U?.rows?.find((x) => x.line === r.short.toUpperCase() && x.min === pollNext?.raw)?.adj;
-      if (adj && Math.abs(adj.real - pollNext.raw) >= 2) sub += ` · suele ser ~${adj.real} min (media de ${adj.n} pasos)`;
+      if (!nextFromScan && adj && Math.abs(adj.real - pollNext.raw) >= 2) sub += ` · suele ser ~${adj.real} min (media de ${adj.n} pasos)`;
     } else if (apiDown && habitNext) {
       wait = habitNext.sec - nowSec;
       $("eta-value").textContent = fmtEta(wait);

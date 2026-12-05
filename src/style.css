@@ -799,3 +799,29 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 
 /* Lo oculto se queda oculto aunque una regla le dé display (botones con icono, píldoras…) */
 [hidden] { display: none !important; }
+
+/* Tarjeta «Dónde subes»: el nombre ocupa todo el ancho (no se estrecha por el tiempo); la estrella arriba a la derecha
+   y debajo el tiempo grande con su explicación al lado, que puede saltar de línea sin empujar nada. */
+#eta-card { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+#eta-card .jr-tap { padding-right: 52px; }
+#eta-card .fav-star { position: absolute; top: 2px; right: 0; }
+#eta-card .eta-big { flex-direction: row; align-items: center; justify-content: flex-start; text-align: left; gap: 12px; }
+#eta-value { flex: none; }
+#eta-sub { flex: 1; min-width: 0; text-align: left; line-height: 1.3; }
+.jr-main b { overflow-wrap: anywhere; }
+
+/* QA en móvil estrecho (320-375 px) */
+/* Filas de líneas de un poste: el destino puede ocupar dos líneas y los tiempos se apilan («real ~8'» debajo) */
+.lt-dest { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; overflow-wrap: anywhere; }
+.lt-time { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.lt-time .adj { margin: 2px 0 0; }
+/* Avisos: «según Avanza» no estrecha el título en pantallas estrechas */
+.alerts summary b { flex: 1; min-width: 0; }
+@media (max-width: 400px) { .alerts summary .meta { display: none; } }
+/* Cabecera de línea y de página: el texto se recorta con «…» antes que empujar los botones */
+.route-id, .top-title { min-width: 0; }
+.route-dir { min-width: 0; }
+.route-dir .label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top-title > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Tarjetas con nombre y datos: los nombres largos de parada parten palabras si hace falta, sin desbordar */
+.fc-main strong, .rr-main b, .res-item b, .od-chip b, .opt-legs, .itinerary li { overflow-wrap: anywhere; }
