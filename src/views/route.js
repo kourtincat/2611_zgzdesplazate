@@ -383,12 +383,10 @@ export default {
     } else if (liveNext !== Infinity) {
       wait = liveNext;
       $("eta-value").textContent = fmtEta(liveNext);
-      const away = Math.max(0, Math.ceil(u - stopIndexFromT(d, d.offsets[u] - liveNext)));
-      const head = !nextFromScan && pollNext?.atHead;
-      sub = `próximo bus ${head ? "aún en cabecera" : away ? `a ${away} parada${away > 1 ? "s" : ""}` : "en tu parada"} · Avanza${!nextFromScan && pollNext ? `: ${pollNext.raw === 0 ? "en parada" : pollNext.raw + " min"}` : " (revisión de la línea)"}`;
+      sub = `próximo: ${liveNext < 45 ? "llegando" : Math.max(1, Math.round(liveNext / 60)) + " min"}`;
       // Lo observado otros días para lo que anuncia Avanza ahora en este poste («dice 10, suele ser ~7»).
       const adj = this.poll_?.U?.rows?.find((x) => x.line === r.short.toUpperCase() && x.min === pollNext?.raw)?.adj;
-      if (!nextFromScan && adj && Math.abs(adj.real - pollNext.raw) >= 2) sub += ` · suele ser ~${adj.real} min (media de ${adj.n} pasos)`;
+      if (!nextFromScan && adj && Math.abs(adj.real - pollNext.raw) >= 2) sub += ` (suele ser ~${adj.real} min)`;
     } else if (apiDown && habitNext) {
       wait = habitNext.sec - nowSec;
       $("eta-value").textContent = fmtEta(wait);
