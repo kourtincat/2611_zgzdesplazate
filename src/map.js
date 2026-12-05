@@ -165,8 +165,13 @@ export function setMapTheme(map, theme) {
   }
   const light = theme === "light";
   map.setPaintProperty("buildings-3d", "fill-extrusion-color", light
-    ? ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#e2e0da", 60, "#cfccc4"]
+    ? ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#ebeae6", 60, "#e2e0db"]
     : ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0d0e11", 60, "#1a1c22"]);
+  // Modo claro: las caras de los edificios con poco contraste entre sí (luz suave, sin degradado vertical y algo
+  // transparentes); con el contraste del modo oscuro se veían dientes de sierra en las aristas.
+  map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", light ? 0.6 : 0.85);
+  map.setPaintProperty("buildings-3d", "fill-extrusion-vertical-gradient", !light);
+  map.setLight(light ? { anchor: "viewport", intensity: 0.15, color: "#ffffff" } : { anchor: "viewport", intensity: 0.5, color: "#ffffff" });
   map.setPaintProperty("plan-walk", "line-color", light ? "#222" : "#fff");
   for (const id of ["sel-street", "plan-street"]) map.setPaintProperty(id, "line-color", light ? "#d3d5da" : "#3d4049");
   map.setPaintProperty("net", "line-opacity", light ? ["min", 1, ["*", 1.6, ["get", "op"]]] : ["get", "op"]);
