@@ -97,6 +97,13 @@ Sin cuentas, cookies, publicidad ni analíticas de terceros; tipografías servid
 - `data/feedback.ndjson`: texto, tipo y día. Se lee con `GET /api/feedback` y `Authorization: Bearer $FEEDBACK_TOKEN`.
 - Las suscripciones push viven en memoria mientras dura la espera (75 min máx.).
 - «Borrar mis datos de este dispositivo» (en Información) limpia todo lo local y cancela la suscripción de avisos.
+- `data/stats/`: contador anónimo por día (visitas, postes y líneas consultados). Sin cookies, identificadores ni IPs.
+- El límite de peticiones por origen funciona en memoria y no guarda IPs.
+
+### Datos abiertos y analítica pública
+Cada noche `server/export.mjs` publica en **[2611_zgzdesplazate-data](https://github.com/kourtincat/2611_zgzdesplazate-data)**
+(visor: https://kourtincat.github.io/2611_zgzdesplazate-data/) sólo datos agregados y anónimos: puntualidad real de Avanza por
+línea y poste, frecuencias, incidencias y uso de la app (subidas y bajadas sólo como totales). Licencia CC BY 4.0.
 
 ## Hoja de ruta
 1. **Analíticas públicas (GitHub Pages)**: usuarios por día (contados sin identificar a nadie: código diario con sal que

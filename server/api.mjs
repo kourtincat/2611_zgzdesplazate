@@ -9,6 +9,8 @@
 //   POST /api/wait | /api/wait/:id (cambiar aviso) | DELETE /api/wait/:id   -> «Estoy esperando» (server/push.mjs)
 //   POST /api/boarded                        -> «He subido» (guarda lo que marcaba Avanza; server/boardings.mjs)
 //   POST /api/boarded/:id/undo               -> «Entrada incorrecta» (borra esa subida, 30 min máx.)
+//   POST /api/boarded/:id/dest               -> dónde bajas (sólo la parada, para el ranking de bajadas)
+//   POST /api/hit {t, k}                     -> contador anónimo por día: visita, poste o línea consultados
 //   POST /api/feedback · GET /api/feedback (Authorization: Bearer FEEDBACK_TOKEN) -> buzón anónimo
 //   GET  /api/boardings?code=262[&line=35]   -> resumen de subidas en un poste (por línea si no se indica)
 //   GET  /api/activity?days=30               -> mapa de actividad: subidas por poste vs lo que marcaba Avanza
@@ -21,7 +23,8 @@ import { poste, scanLine, healthStatus, posteStatus } from "./avanza.mjs";
 import { startRecorder, watch, habits, punctualityFor, learnBoarding } from "./recorder.mjs";
 import { initTrips, checkin, board, progress, end, liveTrackers, loadReports } from "./trips.mjs";
 import { vapidPublicKey, addWait, updateWait, removeWait } from "./push.mjs";
-import { initBoardings, recordBoarding, undoBoarding, boardingStats, activity, posteActivity } from "./boardings.mjs";
+import { hit } from "./stats.mjs";
+import { initBoardings, recordBoarding, undoBoarding, setBoardingDest, boardingStats, activity, posteActivity } from "./boardings.mjs";
 import { addFeedback, listFeedback } from "./feedback.mjs";
 import { bizi } from "./bizi.mjs";
 import { alerts } from "./alerts.mjs";
@@ -152,6 +155,10 @@ export async function handleApi(req, res, next) {
       }
       const u = url.pathname.match(/^\/api\/boarded\/([\w-]+)\/undo$/);
       if (u) return json(res, 200, undoBoarding(u[1], b));
+      const ud = url.pathname.match(/^\/api\/boarded\/([\w-]+)\/dest$/);
+      if (ud) return json(res, 200, setBoardingDest(ud[1], b));
+      // Contador anónimo (analítica pública): sólo tipo y clave, sumados por día.
+      if (url.pathname === "/api/hit") return json(res, hit(String(b.t || ""), b.k) ? 204 : 400, {});
       if (url.pathname === "/api/feedback") return json(res, 201, addFeedback(b));
       const m = url.pathname.match(/^\/api\/trip\/([\w-]+)\/(progress|end)$/);
       if (m) return json(res, 200, m[2] === "progress" ? progress(m[1], b) : end(m[1]));

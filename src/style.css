@@ -707,3 +707,14 @@ body[data-view="menu"] .brand-home, body[data-view="welcome"] .brand-home, body[
 .info .operated .kourtin { text-decoration: none; font-weight: 900; font-size: 17px; letter-spacing: -.3px; }
 .info .operated .kourtin span { color: #e30613; }
 .info .op-links { font-weight: 600; font-size: 14px; }
+
+/* Pie del inicio: «by kourtin» (enlace a kourtin.com) */
+.by-kourtin { margin: 18px 0 6px; text-align: center; font-style: italic; color: var(--mute); font-size: 14px; }
+.by-kourtin a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+/* «Operated by kourtin.» arriba y los enlaces debajo, centrados */
+.info .operated { flex-direction: column; align-items: center; text-align: center; }
+/* Cabecera de marca: aparece y desaparece con transición según la pantalla */
+.brand-home { transition: opacity .25s ease, transform .25s ease, visibility 0s linear 0s; }
+body[data-view="menu"] .brand-home, body[data-view="welcome"] .brand-home, body[data-view="loading"] .brand-home { display: flex; opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; transition: opacity .25s ease, transform .25s ease, visibility 0s linear .25s; }
+@media (max-width: 899px) { body[data-snap="full"] .brand-home { display: flex; opacity: 0; visibility: hidden; transform: translateY(-8px); pointer-events: none; } }
+@media (min-width: 900px) { body[data-view="menu"] .brand-home { opacity: 1; visibility: visible; transform: none; pointer-events: auto; } }

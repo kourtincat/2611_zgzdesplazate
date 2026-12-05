@@ -17,7 +17,7 @@ const NAME = "Desplázate Zaragoza";
 // Título = estado de la página + marca, igual que en la app (src/app.js): «Línea 35 · Desplázate Zaragoza | by kourtin».
 const SUFFIX = "Desplázate Zaragoza | by kourtin";
 const INFO_SECTIONS = { "para-que": "Para qué sirve", privacidad: "Privacidad", sugerencias: "Buzón de sugerencias", "codigo-abierto": "Código abierto", "como-funciona": "Cómo calcula los tiempos", instalar: "Instalar en el móvil", datos: "Datos y créditos" };
-const fullTitle = (state) => (state ? `${state} · ${SUFFIX}` : SUFFIX);
+const fullTitle = (state) => (state ? `${state} · ${SUFFIX}` : SUFFIX); // portada: «Desplázate Zaragoza | by kourtin»
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // Igual que slug() de src/app.js: las URLs del servidor y de la app deben coincidir.
 const slug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -29,14 +29,14 @@ const kind = (r) => (r.tram ? "Tranvía" : `Línea ${r.short}`);
 const findRoute = (s) => net.routes.find((r) => r.short.toLowerCase() === String(s).toLowerCase());
 const routesOf = (id) => [...new Map((byStop[id] || []).map((x) => [x.r.id, x.r])).values()];
 
-const HOME_DESC = "Bus, tranvía y Bizi de Zaragoza: tu poste, el próximo bus en tiempo real, cuánto tarda de verdad, cómo llegar y avisos cuando llega. Gratis, anónimo y de código abierto.";
+const HOME_DESC = "Bus, tranvía y Bizi de Zaragoza: tu poste, el próximo bus en tiempo real, cuánto tarda de verdad, cómo llegar y avisos cuando llega. Muévete por Zaragoza usando el transporte público.";
 
 // Metadatos y resumen de una ruta de la web. status 404 = no existe (no se indexa).
 export function pageFor(pathname) {
   const parts = pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
   const [a, b] = parts;
   if (!a) return {
-    title: "Bus, tranvía y Bizi en tiempo real", desc: HOME_DESC, canonical: "/",
+    title: "", desc: HOME_DESC, canonical: "/",
     body: `<h1>${NAME}</h1><p>${esc(HOME_DESC)}</p><p><a href="/lineas">Todas las líneas</a> · <a href="/bizi">Bizi</a> · <a href="/ir">Cómo llegar</a> · <a href="/como-llegar">Destinos y barrios</a> · <a href="/info">Información</a></p>`,
     ld: { "@context": "https://schema.org", "@type": "WebApplication", name: NAME, applicationCategory: "TravelApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, inLanguage: "es" },
   };

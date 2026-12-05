@@ -52,11 +52,28 @@ export async function recordBoarding(b) {
     shown: b.shown != null && Number.isFinite(+b.shown) ? Math.round(+b.shown) : null, // lo que veía el usuario en la app (min)
     pred: predMin != null && predAgo != null ? { min: predMin, real: Math.round(predAgo / 6) / 10 } : null, // Avanza dijo X min, tardó Y
     near, verified, quality,
+    ...(b.dest && net.stops[b.dest] ? { dest: String(b.dest), destCode: net.stops[b.dest].code || null } : {}),
   };
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.appendFileSync(FILE, JSON.stringify(rec) + "\n");
   if (client) lastByClient.set(client, now);
   return { ok: true, id: rec.id, avanzaMin: avanza?.[0] ?? null, verified, quality, pred: rec.pred, code: rec.code, line: rec.line };
+}
+
+// Dónde bajas (opcional, se puede marcar o cambiar después de subir, en las 2 h siguientes): sólo la parada.
+export function setBoardingDest(id, b) {
+  const dest = String(b?.dest || "");
+  if (!net.stops[dest]) return { ok: false };
+  let found = false;
+  try {
+    const lines = fs.readFileSync(FILE, "utf8").split("\n").map((l) => {
+      if (!l || !l.includes(id)) return l;
+      try { const x = JSON.parse(l); if (x.id === id && Date.now() - x.ts < 120 * 60000) { found = true; return JSON.stringify({ ...x, dest, destCode: net.stops[dest].code || null }); } } catch {}
+      return l;
+    });
+    if (found) fs.writeFileSync(FILE, lines.join("\n"));
+  } catch {}
+  return { ok: found };
 }
 
 // «Entrada incorrecta»: el usuario se equivocó al pulsar. Se borra la subida (sólo en los 30 min siguientes).

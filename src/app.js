@@ -55,6 +55,9 @@ function enter(name, params, mode = "push") {
   document.title = pageTitle(name, app.params);
   if (app.view.snap && app.view.snap !== current) snap(app.view.snap);
   record(name, app.params);
+  // Analítica pública y anónima: qué postes y líneas se consultan (sólo totales por día en el servidor).
+  if (name === "poste" && app.net.stops[params.id]?.code) hit("poste", app.net.stops[params.id].code);
+  if (name === "route" && app.net.byId[params.routeId]) hit("linea", app.net.byId[params.routeId].short);
 }
 
 // Título de la pestaña (y del historial y al compartir): el estado de la pantalla + la marca.
@@ -64,7 +67,7 @@ export const withSuffix = (state) => (state ? `${state} · ${TITLE_SUFFIX}` : TI
 const INFO_SECTIONS = { "para-que": "Para qué sirve", privacidad: "Privacidad", sugerencias: "Buzón de sugerencias", "codigo-abierto": "Código abierto", "como-funciona": "Cómo calcula los tiempos", instalar: "Instalar en el móvil", datos: "Datos y créditos" };
 function pageState(name, p) {
   const net = app.net, code = (id) => net.stops[id]?.code;
-  if (name === "menu") return "Bus, tranvía y Bizi en tiempo real";
+  if (name === "menu") return "";
   if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; return `${s.code ? `Poste ${s.code} · ` : ""}${s.name}`; }
   if (name === "route" && net.byId[p.routeId]) {
     const r = net.byId[p.routeId], d = r.dirs[p.dirIdx || 0], line = `${r.tram ? "Tranvía" : `Línea ${r.short}`} → ${d.headsign}`;
@@ -248,7 +251,12 @@ addEventListener("popstate", (e) => {
 });
 
 // Arranque: la URL manda (enlace compartido o pestaña recuperada); si no hay, menú.
+// Contador anónimo: sin cookies ni identificadores; sólo «se abrió el poste 236» o «se cargó la app».
+export function hit(t, k = null) {
+  try { navigator.sendBeacon?.("/api/hit", new Blob([JSON.stringify({ t, k })], { type: "application/json" })); } catch {}
+}
 export function start() {
+  hit("visita");
   const t = (history.state?.view && app.views[history.state.view] && { name: history.state.view, params: history.state.params || {} }) || fromUrl() || { name: "menu", params: {} };
   if (!history.state) history.replaceState({ view: t.name, params: plain(t.params), n: 0 }, "", location.href);
   enter(t.name, t.params, "replace");

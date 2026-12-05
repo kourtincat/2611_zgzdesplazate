@@ -30,7 +30,10 @@ export default {
           <li><b>Avisos de «Estoy esperando»</b>: la dirección de notificaciones de tu navegador se guarda en memoria mientras esperas (75 min como mucho) y luego se olvida.</li>
           <li><b>Sugerencias</b>: el texto que escribas y el día. Nada más.</li>
         </ul>
-        <p>Los datos agregados (cuántas subidas, cuánto acierta Avanza) serán públicos para que cualquiera los pueda consultar.</p>
+        <p><b>Analítica pública y anónima.</b> La app sólo cuenta totales por día (visitas, postes y líneas consultados, subidas y bajadas más comunes),
+        sin cookies ni identificadores. Esos totales, junto con la puntualidad real de Avanza que mide el servidor, se publican cada noche como
+        <a href="https://kourtincat.github.io/2611_zgzdesplazate-data/" target="_blank" rel="noopener">datos abiertos</a>, para que cualquiera los pueda consultar.</p>
+        <p class="meta">Para frenar abusos, el servidor limita las peticiones seguidas desde un mismo origen: lo hace en memoria, sin guardar ni registrar ninguna IP.</p>
         <p class="meta">Servicios externos que ve tu navegador: el mapa base (OpenFreeMap). Los tiempos de Avanza, el buscador de calles y Bizi se piden desde nuestro servidor, no desde tu móvil.</p>
         <button class="ghost-btn" data-act="wipe">Borrar mis datos de este dispositivo</button></details>
 
@@ -51,12 +54,15 @@ export default {
       <details ${open("instalar")} data-k="instalar"><summary>Instalar en el móvil</summary>
         <p><b>Android (Chrome)</b>: menú ⋮ → «Instalar aplicación». <b>iPhone (Safari)</b>: compartir → «Añadir a pantalla de inicio» (necesario para recibir avisos).</p></details>
 
-      <details ${open("datos")} data-k="datos"><summary>Datos y créditos</summary>
+      <details ${params.section && params.section !== "datos" ? "" : "open"} data-k="datos"><summary>Datos y créditos</summary>
         <p>Horarios, líneas y paradas: GTFS de Avanza Zaragoza y Tranvías de Zaragoza en el Punto de Acceso Nacional, bajo su
         <a href="https://nap.transportes.gob.es/licencia-datos" target="_blank" rel="noopener">licencia</a>. Powered by MITRAMS —
         <a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Ministerio de Transportes y Movilidad Sostenible</a>.</p>
-        <p>Tiempos en vivo: webs públicas de Avanza Zaragoza. Bizi: datos abiertos del Ayuntamiento de Zaragoza.</p>
-        <p>Mapa: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Buscador: Photon (komoot).</p>
+        <p>Tiempos en vivo: webs públicas de Avanza Zaragoza. Alteraciones del servicio: RSS público de Avanza.
+        Bizi: feed abierto GBFS del operador del servicio y datos abiertos del Ayuntamiento de Zaragoza.</p>
+        <p>Mapa: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Buscador: Photon (komoot). Rutas en bici: OSRM (FOSSGIS) sobre OpenStreetMap.</p>
+        <p>Datos abiertos y analítica pública de esta app:
+        <a href="https://github.com/kourtincat/2611_zgzdesplazate-data" target="_blank" rel="noopener">2611_zgzdesplazate-data</a> (CC BY 4.0).</p>
         <p class="operated">Operated by <a class="kourtin" href="https://kourtin.com" target="_blank" rel="noopener">kourtin<span>.</span></a>
           <span class="op-links"><a href="${REPO}" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">LinkedIn</a></span></p></details>
     </div>`;

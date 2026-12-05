@@ -134,6 +134,7 @@ export async function boarded({ route, dir, stopId, destStopId, gps, waitedSince
     predMin: pred ? pred.min : null, predAgo: pred ? (Date.now() - pred.at) / 1000 : null,
     waited: waitedSince ? (Date.now() - waitedSince) / 1000 : null,
     shown: shown != null ? Math.round(shown / 60) : null,
+    dest: destStopId ?? null,
     ...(gps ? { lon: gps.p[0], lat: gps.p[1], acc: gps.acc } : {}),
   });
   if (mine) await stopWait();
@@ -149,7 +150,11 @@ export function lastBoarded() {
 }
 export const canUndo = (b) => !!b && Date.now() - b.at < 30 * 60000;
 export function finishBoarded() { saveBoarded(null); }
-export function setBoardedDest(destStopId) { const b = lastBoarded(); if (b) saveBoarded({ ...b, destStopId }); }
+export function setBoardedDest(destStopId) {
+  const b = lastBoarded(); if (!b) return;
+  saveBoarded({ ...b, destStopId });
+  if (b.id && destStopId) post(`/api/boarded/${b.id}/dest`, { dest: destStopId }).catch(() => {});
+}
 function saveBoarded(b) { try { b ? localStorage.setItem(KEY_B, JSON.stringify(b)) : localStorage.removeItem(KEY_B); } catch {} }
 export async function undoBoarded() {
   const b = lastBoarded();

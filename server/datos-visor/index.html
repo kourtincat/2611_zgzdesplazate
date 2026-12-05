@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datos abiertos · Desplázate Zaragoza | by kourtin</title>
+<meta name="description" content="Puntualidad real de los autobuses de Zaragoza, frecuencias, incidencias y uso anónimo de Desplázate Zaragoza. Datos abiertos en CSV.">
+<style>
+  :root { --bg: #0b0b0d; --card: #121316; --ink: #f4f4f5; --mute: #8a8f98; --rule: #24262b; --red: #e30613; --ok: #4ade80; --warn: #ffb020; color-scheme: dark; }
+  @media (prefers-color-scheme: light) { :root { --bg: #f6f6f4; --card: #fff; --ink: #111214; --mute: #5a5f68; --rule: #e1e2e5; --ok: #15803d; --warn: #b45309; color-scheme: light; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header, main, footer { max-width: 1100px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 28px; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: -.5px; }
+  h1 span { color: var(--red); }
+  .lead { color: var(--mute); margin: 6px 16px 18px; max-width: 1100px; margin-inline: auto; padding: 0 16px; }
+  a { color: inherit; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+  .tabs button, select, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--rule); border-radius: 10px; padding: 8px 12px; }
+  .tabs button { cursor: pointer; font-weight: 700; }
+  .tabs button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+  .tools input { flex: 1; min-width: 180px; }
+  .tools .meta { color: var(--mute); font-size: 13px; }
+  .about { color: var(--mute); font-size: 14px; margin: 0 0 10px; }
+  .wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; background: var(--card); }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--rule); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--card); cursor: pointer; user-select: none; font-size: 12px; text-transform: uppercase; letter-spacing: .4px; color: var(--mute); }
+  th.sorted { color: var(--ink); }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td .bar { display: inline-block; height: 8px; border-radius: 4px; background: var(--red); vertical-align: middle; margin-left: 8px; opacity: .8; }
+  .good { color: var(--ok); } .bad { color: var(--warn); }
+  .empty { padding: 28px; text-align: center; color: var(--mute); }
+  footer { color: var(--mute); font-size: 13px; padding-top: 18px; padding-bottom: 32px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Desplázate Zaragoza · datos abiertos<span>.</span></h1>
+  <a href="https://desplazate.kourtin.com">Ir a la app →</a>
+</header>
+<p class="lead">Cuánto aciertan de verdad los tiempos de los autobuses de Zaragoza, cada cuánto pasan, qué incidencias hay y qué se consulta en la app.
+Todo agregado y anónimo: sin cuentas, cookies ni datos personales. Se actualiza cada noche.</p>
+<main>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="tools">
+    <select id="periodo" aria-label="Periodo"></select>
+    <input id="q" type="search" placeholder="Filtrar (línea, poste, nombre…)" aria-label="Filtrar">
+    <a id="csv" class="meta" href="#">Descargar CSV</a>
+    <span id="count" class="meta"></span>
+  </div>
+  <p class="about" id="about"></p>
+  <div class="wrap"><table id="t"><thead></thead><tbody></tbody></table></div>
+</main>
+<footer>
+  Datos medidos por el servidor de <a href="https://desplazate.kourtin.com">ZGZ Desplázate</a> a partir de los tiempos públicos de Avanza Zaragoza y del uso anónimo de la app.
+  Proyecto no oficial, sin relación con Avanza ni con el Ayuntamiento. · <a href="https://github.com/kourtincat/2611_zgzdesplazate-data">Repositorio y licencia</a> · by <a href="https://kourtin.com">kourtin</a>
+</footer>
+<script>
+const SETS = {
+  lineas: { label: "Puntualidad por línea", file: "puntualidad_lineas.csv", daily: null, sort: ["muestras", -1],
+    about: "Error = minutos reales − minutos que anunciaba Avanza (positivo: llegó más tarde). «A tiempo» = ±2 min." },
+  postes: { label: "Puntualidad por poste", file: "puntualidad_postes.csv", daily: "puntualidad.csv", sort: ["muestras", -1],
+    about: "Por línea, poste y cuántos minutos anunciaba Avanza (los anuncios lejanos fallan más)." },
+  frecuencias: { label: "Frecuencias", file: "frecuencias.csv", daily: "frecuencias.csv", sort: ["linea", 1],
+    about: "Minutos reales entre buses consecutivos de la misma línea, por tipo de día y hora." },
+  uso: { label: "Uso de la app", file: "uso.csv", daily: "uso.csv", sort: ["veces", -1],
+    about: "Visitas, postes y líneas más consultados, subidas («He subido») y bajadas más comunes. Sólo totales." },
+  incidencias: { label: "Incidencias", file: "incidencias.csv", daily: null, sort: ["publicada", -1],
+    about: "Alteraciones del servicio publicadas por Avanza (cortes, desvíos, paradas suprimidas)." },
+};
+let cur = "lineas", rows = [], head = [], sortBy = null, sortDir = -1, idx = null;
+const $ = (id) => document.getElementById(id);
+function parseCSV(text) {
+  const out = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; } else if (c === "\n") { row.push(cell); out.push(row); row = []; cell = ""; } else if (c !== "\r") cell += c;
+  }
+  if (cell || row.length) { row.push(cell); out.push(row); }
+  return out;
+}
+const isNum = (v) => v !== "" && !isNaN(+v);
+function src() {
+  const s = SETS[cur], per = $("periodo").value;
+  return per === "resumen" || !s.daily ? `resumen/${s.file}` : `dias/${per}/${s.daily}`;
+}
+async function load() {
+  const url = src(); $("csv").href = url; $("about").textContent = SETS[cur].about;
+  $("periodo").disabled = !SETS[cur].daily;
+  try {
+    const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw 0;
+    const all = parseCSV(await r.text()); head = all.shift() || []; rows = all.filter((x) => x.length === head.length);
+  } catch { head = []; rows = []; }
+  [sortBy, sortDir] = SETS[cur].sort; draw();
+}
+function draw() {
+  const f = $("q").value.trim().toLowerCase(), t = $("t");
+  if (!head.length) { t.tHead.innerHTML = ""; t.tBodies[0].innerHTML = `<tr><td class="empty">Aún no hay datos para este periodo.</td></tr>`; $("count").textContent = ""; return; }
+  const si = head.indexOf(sortBy);
+  let list = f ? rows.filter((r) => r.join(" ").toLowerCase().includes(f)) : rows.slice();
+  if (si >= 0) list.sort((a, b) => (isNum(a[si]) && isNum(b[si]) ? a[si] - b[si] : String(a[si]).localeCompare(String(b[si]), "es", { numeric: true })) * sortDir);
+  const numCols = head.map((_, i) => rows.some((r) => isNum(r[i])) && rows.every((r) => r[i] === "" || isNum(r[i])));
+  const barCol = head.indexOf("veces") >= 0 ? head.indexOf("veces") : head.indexOf("muestras");
+  const max = barCol >= 0 ? Math.max(1, ...list.map((r) => +r[barCol] || 0)) : 1;
+  t.tHead.innerHTML = "<tr>" + head.map((h) => `<th data-h="${h}" class="${h === sortBy ? "sorted" : ""}">${h.replace(/_/g, " ")}${h === sortBy ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
+  t.tBodies[0].innerHTML = list.slice(0, 2000).map((r) => "<tr>" + r.map((v, i) => {
+    const h = head[i]; let cls = numCols[i] ? "num" : "", extra = "";
+    if (h === "pct_a_tiempo_2min" && v !== "") cls += +v >= 70 ? " good" : +v < 50 ? " bad" : "";
+    if (i === barCol && v !== "") extra = `<span class="bar" style="width:${Math.round((+v / max) * 80)}px"></span>`;
+    if (h === "url" && v) return `<td><a href="${v.replace(/"/g, "")}" target="_blank" rel="noopener">aviso ↗</a></td>`;
+    return `<td class="${cls}">${String(v).replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}${extra}</td>`;
+  }).join("") + "</tr>").join("");
+  $("count").textContent = `${list.length} filas`;
+}
+$("t").addEventListener("click", (e) => { const th = e.target.closest("th"); if (!th) return; const h = th.dataset.h; sortDir = h === sortBy ? -sortDir : -1; sortBy = h; draw(); });
+$("q").addEventListener("input", draw);
+$("periodo").addEventListener("change", load);
+$("tabs").innerHTML = Object.entries(SETS).map(([k, s]) => `<button data-k="${k}">${s.label}</button>`).join("");
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; cur = b.dataset.k; paintTabs(); load(); });
+const paintTabs = () => document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.k === cur));
+(async () => {
+  try { idx = await (await fetch("indice.json", { cache: "no-cache" })).json(); } catch { idx = { dias: [] }; }
+  $("periodo").innerHTML = `<option value="resumen">Últimos ${idx.ventana_resumen_dias || 28} días</option>` + (idx.dias || []).map((d) => `<option value="${d}">${d}</option>`).join("");
+  paintTabs(); load();
+})();
+</script>
+</body>
+</html>

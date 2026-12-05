@@ -1,7 +1,7 @@
 // Grabador de tiempos de espera.
 //  - Guarda TODO lo que se pide a Avanza (cada consulta de un usuario y las del propio grabador): cada 30 s un
 //    snapshot en data/snapshots/AAAA-MM-DD.ndjson (un archivo por día, una línea JSON por snapshot).
-//  - Barrido: recorre todos los postes de bus de la red cada SWEEP_MINUTES (30 por defecto) mientras hay servicio,
+//  - Barrido: recorre todos los postes de bus de la red cada SWEEP_MINUTES (15 por defecto: ~1 petición por segundo a Avanza) mientras hay servicio,
 //    repartido en ticks de 30 s. Además, los postes que alguien está mirando se consultan en cada tick durante
 //    30 min (ahí es donde se mide bien cuándo pasa el bus). COLLECT_BUDGET fija un máximo por tick si hace falta.
 //  - Detecta "pasos" de bus por poste (el ETA llega a 0-1 min y luego salta hacia arriba) y los guarda en
@@ -19,7 +19,7 @@ const SNAP = path.join(DIR, "snapshots");
 const MODEL = path.join(DIR, "model", "habits.json");
 const PUNCT = path.join(DIR, "model", "punctuality.json");
 const TICK = 30000;
-const SWEEP_MIN = +(process.env.SWEEP_MINUTES ?? 30);
+const SWEEP_MIN = +(process.env.SWEEP_MINUTES ?? 15);
 const MAX_BUDGET = +(process.env.COLLECT_BUDGET ?? 40);
 
 const latest = new Map();   // poste -> { at, rows }
