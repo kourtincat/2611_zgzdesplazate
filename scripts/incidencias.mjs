@@ -3,6 +3,8 @@
 //                                              y, para cada línea afectada, sus paradas por sentido (id: nombre)
 //   node scripts/incidencias.mjs --check    -> valida incidencias/interpretacion.json contra network.json (sale con 1 si hay errores)
 //   node scripts/incidencias.mjs --line 35  -> sólo los avisos de esa línea
+//   node scripts/incidencias.mjs --route    -> traza por calles (OSRM, perfil coche) el `path` de cada desvío a partir de
+//                                              from → via → to, y lista las calles por las que pasa para compararlas con el aviso
 import fs from "node:fs";
 import path from "node:path";
 import { feedItems } from "../server/alerts.mjs";
@@ -30,6 +32,15 @@ function check() {
       for (const k of ["from", "until"]) if (d[k] != null && !DAY.test(d[k])) errs.push(`${at} L${l}: ${k} debe ser AAAA-MM-DD`);
       for (const k of ["dirs", "suppressed", "provisional"]) for (const h of Object.keys(d[k] || {}))
         if (!heads.has(h)) errs.push(`${at} L${l}: «${h}» no es un sentido de la línea (${[...heads.keys()].join(" / ")})`);
+      for (const [h, v] of Object.entries(d.detour || {})) {
+        const dir = heads.get(h);
+        if (!dir) { errs.push(`${at} L${l}: detour «${h}» no es un sentido de la línea`); continue; }
+        const i = v.from == null ? 0 : dir.stops.indexOf(String(v.from)), k = v.to == null ? dir.stops.length - 1 : dir.stops.indexOf(String(v.to));
+        if (i < 0 || k < 0) errs.push(`${at} L${l} → ${h}: detour.from/to deben ser paradas de ese sentido`);
+        else if (i >= k) errs.push(`${at} L${l} → ${h}: detour.from va después de detour.to`);
+        for (const w of v.via || []) if (!(Array.isArray(w) && w.length === 2) && !(w && typeof w === "object" && w.line) && !net.stops[String(w)]) errs.push(`${at} L${l} → ${h}: via ${w} no es una parada ni [lon, lat]`);
+        if ((v.via?.length || (v.from != null && v.to != null)) && !(v.path?.length > 1)) errs.push(`${at} L${l} → ${h}: falta path (ejecuta --route)`);
+      }
       for (const [h, ids] of Object.entries(d.suppressed || {})) {
         const dir = heads.get(h); if (!dir) continue;
         for (const id of ids) if (!dir.stops.includes(String(id))) errs.push(`${at} L${l} → ${h}: la parada ${id} no está en ese sentido`);
@@ -61,4 +72,79 @@ async function list() {
   }
 }
 
-if (args.includes("--check")) check(); else await list();
+// Trazado por calles de cada desvío: from → via → to con OSRM.
+// Perfil a pie: sigue las calles sin sentidos únicos ni prohibiciones a coches (los buses pasan por carriles y calles
+// cerradas al tráfico); con paradas o puntos intermedios en cada calle del desvío se ciñe al recorrido real.
+// `profile: "line"`: tramos rectos entre los puntos (calles rectas donde el enrutador da vueltas por sentidos únicos).
+// `profile: "car"` en un desvío usa el perfil de coche (mejor por avenidas, donde a pie busca atajos).
+const OSRM = "https://routing.openstreetmap.de/routed-foot/route/v1/driving/";
+let base = OSRM;
+const r5 = (x) => Math.round(x * 1e5) / 1e5;
+// Un `via` puede ser una parada (id), un punto [lon, lat] o un tramo del recorrido oficial de otra línea por la misma
+// calle: { "line": "35", "dir": "Parque Goya", "from": "17441", "to": "17443" } (sentido: prefijo del headsign; si
+// from va después de to, el tramo se recorre al revés). Los tramos se copian tal cual; entre ellos, OSRM.
+const dist = (a, b) => Math.hypot((a[0] - b[0]) * 83000, (a[1] - b[1]) * 111000);
+function slice(w) {
+  const r = routeOf(String(w.line)), d = r?.dirs.find((x) => x.headsign.startsWith(w.dir));
+  if (!d) throw new Error(`via: no existe la línea ${w.line} → ${w.dir}`);
+  let i = d.stops.indexOf(String(w.from)), k = d.stops.indexOf(String(w.to));
+  if (i < 0 || k < 0) throw new Error(`via: ${w.from} o ${w.to} no están en L${w.line} → ${d.headsign}`);
+  const rev = i > k, a0 = d.along[Math.min(i, k)], a1 = d.along[Math.max(i, k)], out = [];
+  let acc = 0;
+  for (let n = 0; n < d.shape.length; n++) {
+    if (n) acc += dist(d.shape[n - 1], d.shape[n]);
+    if (acc >= a0 && acc <= a1) out.push(d.shape[n]);
+  }
+  out.unshift(net.stops[d.stops[Math.min(i, k)]].p); out.push(net.stops[d.stops[Math.max(i, k)]].p);
+  return rev ? out.reverse() : out;
+}
+async function osrm(pts) {
+  const res = await fetch(base + pts.map((p) => `${r5(p[0])},${r5(p[1])}`).join(";") + "?overview=full&geometries=geojson&steps=true&continue_straight=true",
+    { headers: { "User-Agent": "ZGZ-Desplazate/1.0 (+https://github.com/kourtincat/2611_zgzdesplazate)" }, signal: AbortSignal.timeout(20000) });
+  const r = (await res.json()).routes?.[0];
+  await new Promise((ok) => setTimeout(ok, 400)); // sin saturar el servicio público
+  if (!r) throw new Error("sin ruta");
+  const streets = [];
+  for (const g of r.legs) for (const st of g.steps) if (st.name && streets.at(-1) !== st.name) streets.push(st.name);
+  return { coords: r.geometry.coordinates, streets, m: r.distance };
+}
+async function route() {
+  const j = JSON.parse(fs.readFileSync(FILE, "utf8"));
+  for (const [url, it] of Object.entries(j.items || {})) for (const [l, d] of Object.entries(it.lines || {})) for (const [h, v] of Object.entries(d.detour || {})) {
+    if (only && l !== only) continue;
+    base = v.profile === "car" ? OSRM.replace("routed-foot", "routed-car") : OSRM;
+    const items = [...(v.from != null ? [v.from] : []), ...(v.via || []), ...(v.to != null ? [v.to] : [])];
+    if (items.length < 2) { delete v.path; continue; }
+    if (v.profile === "line") {
+      v.path = items.map((w) => (Array.isArray(w) ? w : net.stops[String(w)].p)).map(([x, y]) => [r5(x), r5(y)]);
+      console.log(`L${l} → ${h}: tramos rectos (${v.path.length} puntos)`);
+      continue;
+    }
+    try {
+      // Tramos: listas de puntos sueltos (se trazan con OSRM) y tramos copiados de otras líneas.
+      const path = [], streets = [];
+      let pend = [];
+      const flush = async (next) => {
+        const pts = [...pend, ...(next ? [next] : [])];
+        if (pts.length > 1) { const r = await osrm(pts); path.push(...r.coords); streets.push(...r.streets); }
+        pend = [];
+      };
+      for (const w of items) {
+        if (w && typeof w === "object" && !Array.isArray(w)) {
+          const s = slice(w);
+          if (pend.length) { pend.push(s[0]); await flush(); }
+          else if (path.length) { const r = await osrm([path.at(-1), s[0]]); path.push(...r.coords); streets.push(...r.streets); }
+          path.push(...s); streets.push(`[L${w.line}]`);
+          pend = [s.at(-1)];
+        } else pend.push(Array.isArray(w) ? w : net.stops[String(w)].p);
+      }
+      await flush();
+      v.path = path.map(([x, y]) => [r5(x), r5(y)]).filter((p, n, a) => !n || p[0] !== a[n - 1][0] || p[1] !== a[n - 1][1]);
+      const m = v.path.reduce((s, p, n, a) => s + (n ? dist(a[n - 1], p) : 0), 0);
+      console.log(`L${l} → ${h}: ${Math.round(m)} m · ${streets.filter((s, n, a) => s !== a[n - 1]).join(" → ")}`);
+    } catch (e) { console.error(`L${l} → ${h}: ${e.message}`); }
+  }
+  fs.writeFileSync(FILE, JSON.stringify(j, null, 2) + "\n");
+}
+
+if (args.includes("--check")) check(); else if (args.includes("--route")) await route(); else await list();

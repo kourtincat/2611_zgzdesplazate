@@ -4,7 +4,7 @@
 import { app, $, esc, go, fly, fitTo, snap, topbar, badge, posteLabel, cooled, toast, serviceChip, serviceMini, syncUrl, placeLabel } from "../app.js";
 import { plan } from "../planner.js";
 import { nearestStop, dirLabel, dayType, secOfDay, connections, stopDone, feedLabel } from "../network.js";
-import { setLine, setStops, setTrip, setBuses, animateArrows, showPopup, setMarker, setData, fc, line } from "../map.js";
+import { setLine, setAlt, setStops, setTrip, setBuses, animateArrows, showPopup, setMarker, setData, fc, line } from "../map.js";
 import { liveEstimate, busesFromScan, scheduledBuses, scheduledPasses, alongFromT, stopIndexFromT, stopIndexFromAlong, tFromAlong, fmtEta, fmtClock, CALIB_BACK } from "../prediction.js";
 import { renderStops, renderTimeline } from "../diagram.js";
 import { fetchLive, fetchHabits, passesAt, tentative, mergeHabits, liveSignals } from "../crowd.js";
@@ -114,7 +114,7 @@ export default {
       const res = await (await fetch(`/api/alerts?linea=${encodeURIComponent(r.short)}`)).json();
       if (app.view !== this || this.route !== r) return;
       this.alerts = res.items || [];
-      this.paintAlerts(); this.frame();
+      this.paintAlerts(); this.paintAlt(); this.frame();
     } catch {}
   },
   // Paradas sin servicio ahora mismo en el sentido elegido (índices del recorrido).
@@ -122,6 +122,18 @@ export default {
     const d = this.dir(), now = Date.now(), ids = new Set();
     for (const x of this.alerts || []) { const g = x.digest; if (g && !(g.from > now)) for (const id of g.suppressed?.[d.headsign] || []) ids.add(String(id)); }
     return d.stops.map((id) => ids.has(id));
+  },
+  // En el mapa: tramo suprimido en gris y desvío en un tono hermano del color de la línea (sólo desvíos en vigor).
+  paintAlt() {
+    const d = this.dir(), now = Date.now(), alts = [];
+    for (const x of this.alerts || []) {
+      const g = x.digest, v = g?.detour?.[d.headsign];
+      if (!v || g.from > now) continue;
+      const i = v.from == null ? 0 : d.stops.indexOf(String(v.from)), k = v.to == null ? d.stops.length - 1 : d.stops.indexOf(String(v.to));
+      if (i < 0 || k <= i) continue;
+      alts.push({ along0: d.along[i], along1: d.along[k], path: v.path });
+    }
+    setAlt(app.map, this.route, this.geom(), alts, { light: document.documentElement.dataset.theme === "light", real: !app.flat });
   },
   paintAlerts() {
     const box = $("alerts"), items = this.alerts;
@@ -192,6 +204,7 @@ export default {
   redraw() {
     const r = this.route, d = this.dir(), g = this.geom();
     setLine(app.map, r, r.dirs.map((x) => (app.flat ? x.flat : x.real)), this.dirIdx);
+    this.paintAlt();
     const type = dayType(), now = secOfDay();
     setStops(app.map, app.net, d, g, { board: this.board, dest: this.dest, xfer: (id) => connections(app.net, id, r.id).length > 0, off: (j) => stopDone(d, type, j, now) });
     setTrip(app.map, d, g, this.board, this.dest);

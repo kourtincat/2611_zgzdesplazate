@@ -53,7 +53,7 @@ export async function createMap(container, bounds) {
       "fill-extrusion-opacity": 0.85,
     },
   });
-  for (const id of ["net", "sel", "trip", "plan", "arrows", "stops", "postes", "buses", "bizi", "places"]) map.addSource(id, { type: "geojson", data: EMPTY });
+  for (const id of ["net", "sel", "alt", "trip", "plan", "arrows", "stops", "postes", "buses", "bizi", "places"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const round = { "line-cap": "round", "line-join": "round" };
   map.addLayer({ id: "net", type: "line", source: "net", layout: round, paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": ["get", "op"] } });
   // Calle por la que pasa la línea elegida, en gris claro, para leer el recorrido sobre el plano oscuro.
@@ -67,6 +67,16 @@ export async function createMap(container, bounds) {
     paint: { "line-color": "#000", "line-width": ["case", ["get", "active"], 12, 8], "line-offset": ["get", "off"] } });
   map.addLayer({ id: "sel-line", type: "line", source: "sel", layout: round,
     paint: { "line-color": ["get", "color"], "line-width": ["case", ["get", "active"], 8, 4], "line-opacity": ["case", ["get", "active"], 1, 0.35], "line-offset": ["get", "off"] } });
+  // Alteraciones: el tramo que ya no hace la línea, apagado en gris (encima de su color), y el desvío en un tono
+  // hermano del color de la línea (mismo matiz, más claro y algo menos saturado), con un trazo blanco discontinuo.
+  map.addLayer({ id: "alt-gone", type: "line", source: "alt", layout: round, filter: ["==", ["get", "kind"], "gone"],
+    paint: { "line-color": ["get", "color"], "line-width": 8, "line-opacity": 0.95 } });
+  map.addLayer({ id: "alt-gone-dash", type: "line", source: "alt", layout: { "line-cap": "butt", "line-join": "round" }, filter: ["==", ["get", "kind"], "gone"],
+    paint: { "line-color": "#000", "line-width": 2, "line-opacity": 0.55, "line-dasharray": [1.5, 2] } });
+  map.addLayer({ id: "alt-casing", type: "line", source: "alt", layout: round, filter: ["==", ["get", "kind"], "detour"], paint: { "line-color": "#000", "line-width": 12 } });
+  map.addLayer({ id: "alt-line", type: "line", source: "alt", layout: round, filter: ["==", ["get", "kind"], "detour"], paint: { "line-color": ["get", "color"], "line-width": 8 } });
+  map.addLayer({ id: "alt-dash", type: "line", source: "alt", layout: { "line-cap": "butt", "line-join": "round" }, filter: ["==", ["get", "kind"], "detour"],
+    paint: { "line-color": "#fff", "line-width": 1.5, "line-opacity": 0.8, "line-dasharray": [2, 3] } });
   map.addLayer({ id: "plan-walk", type: "line", source: "plan", filter: ["==", ["get", "kind"], "walk"], layout: round,
     paint: { "line-color": "#fff", "line-width": 3, "line-dasharray": [0.5, 2] } });
   map.addLayer({ id: "plan-casing", type: "line", source: "plan", filter: ["==", ["get", "kind"], "ride"], layout: round, paint: { "line-color": "#000", "line-width": 12 } });
@@ -132,7 +142,7 @@ export async function createMap(container, bounds) {
 
 // Tema claro: se cambian en caliente los colores del mapa base (y de lo propio que dependa del fondo);
 // el oscuro restaura los valores originales, guardados la primera vez.
-const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi", "bizi-labels", "places", "place-labels", "sel-glow", "sel-casing", "sel-line", "plan-walk", "plan-casing", "plan-ride", "trip-line", "arrows",
+const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi", "bizi-labels", "places", "place-labels", "sel-glow", "sel-casing", "sel-line", "alt-gone", "alt-gone-dash", "alt-casing", "alt-line", "alt-dash", "plan-walk", "plan-casing", "plan-ride", "trip-line", "arrows",
   "stops", "stop-labels", "stop-marks", "postes-glow", "postes", "poste-labels", "buses-glow", "buses", "bus-labels"]);
 let darkPaint = null;
 function lightPaint(l) {
@@ -166,7 +176,7 @@ export const setData = (map, source, data) => map.getSource(source).setData(data
 export const setBizi = (map, stations) => setData(map, "bizi", fc(stations.map((s) => point(s.p, { id: s.id, bikes: s.bikes ?? 0, docks: s.docks ?? 0, on: s.on }))));
 export const setPlaces = (map, list) => setData(map, "places", fc(list.map((x) => point(x.p, { id: x.id, name: x.name }))));
 export function showLayers(map, ids, on) { for (const id of ids) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); }
-export function clearLayers(map) { for (const s of ["sel", "trip", "plan", "stops", "postes", "buses"]) setData(map, s); animateArrows(map, null); }
+export function clearLayers(map) { for (const s of ["sel", "alt", "trip", "plan", "stops", "postes", "buses"]) setData(map, s); animateArrows(map, null); }
 
 // Red completa. `near` = ids de líneas a resaltar (null = todas por igual).
 export function setNetwork(map, net, near = null, visible = true, dim = 0.08) {
@@ -181,6 +191,39 @@ export function setLine(map, route, geoms, activeIdx, { onlyActive = false } = {
   setData(map, "sel", fc(geoms.map((g, i) => (onlyActive && i !== activeIdx ? null : line(g.coords, {
     color: route.color, text: route.text, active: i === activeIdx, off: geoms.length > 1 && !onlyActive && i !== activeIdx ? 10 : 0,
   }))).filter(Boolean)));
+}
+
+// Colores de una alteración a partir del de la línea: gris con un rastro de su color (tramo suprimido) y
+// el mismo matiz algo más claro y menos saturado (desvío).
+function hsl(hex) {
+  const n = parseInt(hex.replace("#", ""), 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  const h = !d ? 0 : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+  return [(h + 360) % 360, s, l];
+}
+const css = ([h, s, l]) => `hsl(${Math.round(h)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%)`;
+export function altColors(color, light = false) {
+  const [h, s, l] = hsl(color || "#888888");
+  return {
+    gone: css([h, Math.min(s, 0.12), light ? 0.72 : 0.36]),
+    // Colores apagados (poca saturación) necesitan más salto de luz para distinguirse del original.
+    detour: css([h, Math.min(1, s * 0.85), l < 0.62 ? Math.min(0.8, l + (s < 0.3 ? 0.26 : 0.16)) : Math.max(0.26, l - (s < 0.3 ? 0.24 : 0.14))]),
+  };
+}
+// alts: [{ along0, along1 (tramo suprimido del sentido activo), path?: [[lon, lat]] (desvío, sólo en el mapa real) }]
+export function setAlt(map, route, geom, alts = [], { light = false, real = true } = {}) {
+  const c = altColors(route?.color, light), feats = [];
+  for (const a of alts) {
+    if (a.along1 > a.along0) {
+      const pts = [];
+      for (let x = a.along0; x < a.along1; x += 15) pts.push(geom.at(x));
+      pts.push(geom.at(a.along1));
+      feats.push(line(pts, { kind: "gone", color: c.gone }));
+    }
+    if (real && a.path?.length > 1) feats.push(line(a.path, { kind: "detour", color: c.detour }));
+  }
+  setData(map, "alt", fc(feats));
 }
 
 export function setStops(map, net, dir, geom, { board = null, dest = null, xfer = () => false, off = () => false } = {}) {

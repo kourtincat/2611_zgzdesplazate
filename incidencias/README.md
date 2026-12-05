@@ -15,14 +15,26 @@ items[<url del aviso>] = {
     summary: "una frase",          // qué cambia, en lenguaje llano
     dirs:        { <headsign>: "recorrido del desvío en ese sentido" },
     suppressed:  { <headsign>: ["id de parada GTFS", …] },   // se tachan en el recorrido mientras aplique
-    provisional: { <headsign>: ["nombre de parada provisional", …] }
+    provisional: { <headsign>: ["nombre de parada provisional", …] },
+    detour: { <headsign>: {          // dibujo en el mapa mientras aplique
+      from: "id" | null,             // última parada que SÍ hace antes del desvío (null = desde la cabecera)
+      to:   "id" | null,             // primera parada que vuelve a hacer (null = ya no llega al final: cabecera recortada)
+      via: [ "id de parada" | [lon, lat] | { line, dir, from, to } ],   // por dónde va; el objeto copia un tramo
+                                     // del recorrido oficial de otra línea por la misma calle (lo más fiable)
+      profile: "car" | "line",       // opcional: perfil de trazado (por defecto a pie); "line" = tramos rectos
+      path: [[lon, lat], …]          // lo genera `node scripts/incidencias.mjs --route`; no se escribe a mano
+    } }
   }
 }
 ```
 
 Los `headsign` y los id de parada son los de `public/data/network.json`.
 `node scripts/incidencias.mjs` lista los avisos vigentes y las paradas de cada línea afectada;
+`node scripts/incidencias.mjs --route` traza los desvíos y lista las calles por las que pasa cada uno: compáralas
+con el aviso y, si se cuela por una calle paralela o da vueltas, añade `via` (mejor tramos de otras líneas);
 `node scripts/incidencias.mjs --check` valida el fichero (obligatorio antes de hacer push).
+
+En el mapa, el tramo entre `from` y `to` se apaga en gris y el `path` se pinta en un tono hermano del color de la línea.
 
 ## Licencia
 Esta interpretación (no el código del repositorio, que es MIT) se publica bajo
