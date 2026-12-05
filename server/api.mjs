@@ -14,6 +14,7 @@
 //   GET  /api/activity?days=30               -> mapa de actividad: subidas por poste vs lo que marcaba Avanza
 //   GET  /api/bizi                           -> estaciones Bizi con bicis y anclajes libres (caché 60 s)
 //   GET  /api/alerts?linea=35                -> alteraciones del servicio de Avanza (RSS, caché 15 min)
+//   GET  /api/bikeroute?from=lon,lat&to=lon,lat -> ruta en bici por calles entre estaciones Bizi (OSRM, caché)
 import fs from "node:fs";
 import path from "node:path";
 import { poste, scanLine, healthStatus, posteStatus } from "./avanza.mjs";
@@ -24,6 +25,7 @@ import { initBoardings, recordBoarding, undoBoarding, boardingStats, activity, p
 import { addFeedback, listFeedback } from "./feedback.mjs";
 import { bizi } from "./bizi.mjs";
 import { alerts } from "./alerts.mjs";
+import { bikeRoute } from "./bikeroute.mjs";
 
 let started = false;
 // Arranca red, viajes y grabador. En dev se llama en la primera petición /api; en producción, al arrancar (server/index.mjs).
@@ -109,6 +111,13 @@ export async function handleApi(req, res, next) {
     if (url.pathname === "/api/activity") return json(res, 200, activity(Math.min(90, Math.max(1, +q("days") || 30))));
     if (url.pathname === "/api/bizi") return json(res, 200, await bizi());
     if (url.pathname === "/api/alerts") return json(res, 200, await alerts(q("linea") || null));
+    if (url.pathname === "/api/bikeroute") {
+      // Sólo dentro de Zaragoza (evita usar este servidor como pasarela genérica de rutas).
+      const pt = (s) => { const v = String(s || "").split(",").map(Number); return v.length === 2 && v[0] > -1.2 && v[0] < -0.6 && v[1] > 41.45 && v[1] < 41.85 ? v : null; };
+      const a = pt(q("from")), b = pt(q("to"));
+      if (!a || !b) return json(res, 400, { error: "from y to (lon,lat) dentro de Zaragoza" });
+      return json(res, 200, await bikeRoute(a, b));
+    }
     const w = url.pathname.match(/^\/api\/wait\/([\w-]+)$/);
     if (w && req.method === "DELETE") return json(res, 200, removeWait(w[1]));
     if (req.method === "POST") {

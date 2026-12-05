@@ -51,7 +51,9 @@ Monta `/app/data` como volumen persistente y pon HTTPS por delante (en estas pla
 ## SEO (ya incluido en el servidor)
 - Cada URL (`/linea/35`, `/poste/236/av-san-juan-bosco-7`, `/lineas`, `/bizi`…) se sirve con su propio `<title>`, descripción, enlace canónico, Open Graph y datos estructurados (schema.org `BusStop`, `WebApplication`).
 - Además lleva un resumen en HTML con enlaces, que los buscadores leen sin ejecutar JavaScript.
-- `/sitemap.xml` incluye todas las líneas, sus dos sentidos y todos los postes (unas 1.100 URLs). `/robots.txt` deja fuera `/api/`.
+- Páginas pensadas para búsquedas reales: `/como-llegar/<destino>` (25 destinos populares: qué líneas te dejan cerca y en qué poste), `/barrio/<barrio>` (15 barrios) y `/bizi/estacion/<nº>-<nombre>` (cada estación Bizi, con buses al lado).
+- `/sitemap.xml` incluye todo eso más las líneas, sus dos sentidos y todos los postes (unas 1.400 URLs).
+- Lo que elige cada usuario (trayecto, opción, dónde sube y baja, punto del mapa) va en `?parámetros` (`/ir?from=lat,lon&to=lat,lon&modo=bus&linea=35`): esas URLs llevan canonical a la página base y `/robots.txt` no las deja rastrear (`Disallow: /*?`), igual que `/api/`.
 - Pon `SITE_URL=https://tu-dominio.es` para que los enlaces canónicos usen tu dominio.
 
 ### Después de publicar

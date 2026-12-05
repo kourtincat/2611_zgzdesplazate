@@ -3,8 +3,23 @@
 //  - cada intento tiene 9 s y se reintenta hasta 3 veces;
 //  - una sola petición a la vez aunque pidan varios móviles;
 //  - con datos de hace > 60 s se sirve lo último conocido al instante y se actualiza por detrás.
+import fs from "node:fs";
+import path from "node:path";
+
 const URL_BIZI = "https://www.zaragoza.es/sede/servicio/urbanismo-infraestructuras/estacion-bicicleta.json?srsname=wgs84&rows=500";
 let cache = { at: 0, v: null }, inflight = null;
+
+// Lista de estaciones (nº, nombre, posición) guardada en disco: las páginas SEO de cada estación existen aunque
+// la API del Ayuntamiento no responda al arrancar.
+const LIST_FILE = path.join(process.cwd(), "data", "bizi-stations.json");
+let list = (() => { try { return JSON.parse(fs.readFileSync(LIST_FILE, "utf8")); } catch { return []; } })();
+export const biziStations = () => (cache.v?.stations?.length ? cache.v.stations : list);
+function saveList(stations) {
+  const next = stations.filter((s) => s.num).map(({ id, num, name, p }) => ({ id, num, name, p }));
+  if (JSON.stringify(next) === JSON.stringify(list)) return;
+  list = next;
+  try { fs.mkdirSync(path.dirname(LIST_FILE), { recursive: true }); fs.writeFileSync(LIST_FILE, JSON.stringify(list)); } catch {}
+}
 
 export async function bizi() {
   if (cache.v && Date.now() - cache.at < 60000) return cache.v;
@@ -30,6 +45,7 @@ async function load() {
         };
       });
       cache = { at: Date.now(), v: { ok: true, at: Date.now(), stations } };
+      saveList(stations);
       return cache.v;
     } catch (e) { err = e; }
   }

@@ -14,7 +14,7 @@ WORKDIR /app
 ENV NODE_ENV=production PORT=8080 HOST=0.0.0.0
 COPY package.json ./
 COPY server ./server
-COPY src/geo.js ./src/geo.js
+COPY src/geo.js src/near.js src/places.js ./src/
 COPY public/data ./public/data
 COPY --from=build /app/dist ./dist
 RUN mkdir -p /app/data && chown node:node /app/data

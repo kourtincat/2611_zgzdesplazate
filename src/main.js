@@ -21,8 +21,9 @@ import route from "./views/route.js";
 import plan from "./views/plan.js";
 import bizi from "./views/bizi.js";
 import info from "./views/info.js";
+import place from "./views/place.js";
 
-app.views = { menu, find, poste, explore, route, plan, bizi, info };
+app.views = { menu, find, poste, explore, route, plan, bizi, info, place };
 
 const deepLink = location.pathname !== "/";
 if (!pref.get("pw-welcomed") && !deepLink) document.body.dataset.view = "welcome";

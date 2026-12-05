@@ -3,6 +3,7 @@
 import { app, $, esc, simpleTop, locate, myPos, syncUrl, fly, fitTo, setPick } from "../app.js";
 import { setMarker, setBizi } from "../map.js";
 import { loadBizi, showBizi, biziClass, biziPopup, biziLegend } from "../bizi.js";
+import { slugify } from "../near.js";
 
 const fmtD = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 const dist = (a, b) => { const k = Math.cos((a[1] * Math.PI) / 180) * 111320; return Math.hypot((a[0] - b[0]) * k, (a[1] - b[1]) * 110540); };
@@ -13,8 +14,9 @@ export default {
   enter() {
     simpleTop("Bizi", "Voy en bici");
     showBizi(true);
-    this.framed = false;
+    this.framed = !!app.params.station; this.shown = false; // con una estación concreta (/bizi/estacion/127-…) se centra en ella
     $("sheet-body").innerHTML = `
+      <div id="bz-station"></div>
       <div class="bz-tools">
         <button class="board alt" id="bz-gps">◎ Cerca de mí</button>
         <label class="field search"><input id="bz-q" type="search" enterkeyhint="search" autocomplete="off" placeholder="o escribe una calle o lugar"></label>
@@ -26,8 +28,8 @@ export default {
       <p class="foot meta" id="bz-foot"></p>`;
     $("bz-gps").onclick = async () => { const f = await locate(); if (f) this.setPoint(f.p, "Tu ubicación"); };
     this.bindSearch();
-    $("bz-list").onclick = (e) => { const r = e.target.closest("[data-bz]"); if (!r) return; const s = this.near?.[+r.dataset.bz]; if (s) { fly({ center: s.p, zoom: 16.5 }); biziPopup(s); } };
-    const p = app.params.point || myPos();
+    $("bz-list").onclick = (e) => { const r = e.target.closest("[data-bz]"); if (!r) return; const s = this.near?.[+r.dataset.bz]; if (s) this.pickStation(s); };
+    const p = app.params.point || (app.params.station ? null : myPos());
     if (p) this.setPoint(p, app.params.point ? "Punto elegido" : "Tu ubicación", true);
     else this.render();
     this.timer = setInterval(() => this.render(true), 60000);
@@ -56,6 +58,26 @@ export default {
       + `<div class="block-title">Todas las estaciones <span class="meta">(${list.length} · ${free} bicis libres ahora)</span></div>`
       + `<div class="bz-all">${all.map((s, i) => row(s, near.length + i)).join("")}</div>`;
     $("bz-foot").textContent = `Bizi Zaragoza en vivo · datos del Ayuntamiento de Zaragoza · se actualiza cada minuto`;
+    this.paintStation(list);
+  },
+  // Estación elegida: ficha arriba, URL propia (/bizi/estacion/127-navarra-rioja) y el mapa en ella.
+  pickStation(s) {
+    Object.assign(app.params, { station: s.num, stationSlug: slugify(s.name) });
+    syncUrl(); document.title = `Bizi ${s.num} · ${s.name} | ZGZ Desplázate`;
+    this.shown = false;
+    this.paintStation();
+    $("sheet-body").scrollTo({ top: 0, behavior: "smooth" });
+  },
+  paintStation(list = this.list) {
+    this.list = list;
+    const box = $("bz-station"), num = app.params.station, s = num && list?.find((x) => x.num === num);
+    if (!box) return;
+    if (!s) { box.innerHTML = num && list?.length ? `<p class="meta">No encontramos la estación Bizi ${num}.</p>` : ""; return; }
+    box.innerHTML = `<div class="bz-card"><span class="bz-ico big ${biziClass(s)}">${s.on ? s.bikes : "×"}</span>
+      <span class="rr-main"><small class="label">Estación Bizi ${s.num}</small><b>${esc(s.name)}</b>
+      <span class="meta">${s.on ? `<b>${s.bikes}</b> bicis · <b>${s.docks}</b> anclajes libres ahora` : "fuera de servicio"}</span></span></div>`;
+    document.title = `Bizi ${s.num} · ${s.name} | ZGZ Desplázate`;
+    if (!this.shown) { this.shown = true; fly({ center: s.p, zoom: 16.5, pitch: 0 }); biziPopup(s); }
   },
   bindSearch() {
     const input = $("bz-q"); let t;

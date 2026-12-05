@@ -663,3 +663,11 @@ body[data-view="welcome"] .wait-bar { display: none; }
 .bz-all { border-left: 4px solid #54a097; padding-left: 8px; margin-left: 4px; }
 .pop-lines { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; max-width: 220px; }
 .pop-line { background: none; border: 0; padding: 0; }
+/* Ficha de estación Bizi y vista de lugar */
+.bz-card { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 10px; border: 2px solid #54a097; border-radius: 12px; background: var(--card); }
+.bz-ico.big { width: 46px; height: 46px; font-size: 18px; border-width: 4px; }
+.bz-card .label { font-size: 11px; letter-spacing: .6px; text-transform: uppercase; color: var(--mute); }
+.bz-card b { font-size: 17px; }
+.place { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
+.place .line-chip .meta { display: block; font-size: 12px; }
+.place a.place-chip { text-decoration: none; color: var(--btn-ink); }

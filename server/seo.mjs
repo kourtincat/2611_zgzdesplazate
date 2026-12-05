@@ -4,6 +4,8 @@
 // SITE_URL (p. ej. https://zgzdesplazate.es) fija el dominio de los enlaces canónicos; si no, se usa el Host pedido.
 import fs from "node:fs";
 import path from "node:path";
+import { areaInfo, placeById, districtBySlug, biziSlug, slugify, metres, PLACES, DISTRICTS } from "../src/near.js";
+import { biziStations } from "./bizi.mjs";
 
 const ROOT = process.cwd();
 const net = JSON.parse(fs.readFileSync(path.join(ROOT, "public", "data", "network.json"), "utf8"));
@@ -31,7 +33,7 @@ export function pageFor(pathname) {
   const [a, b] = parts;
   if (!a) return {
     title: `${NAME} · Bus, tranvía y Bizi de Zaragoza en tiempo real`, desc: HOME_DESC, canonical: "/",
-    body: `<h1>${NAME}</h1><p>${esc(HOME_DESC)}</p><p><a href="/lineas">Todas las líneas</a> · <a href="/bizi">Bizi</a> · <a href="/ir">Cómo llegar</a> · <a href="/info">Información</a></p>`,
+    body: `<h1>${NAME}</h1><p>${esc(HOME_DESC)}</p><p><a href="/lineas">Todas las líneas</a> · <a href="/bizi">Bizi</a> · <a href="/ir">Cómo llegar</a> · <a href="/como-llegar">Destinos y barrios</a> · <a href="/info">Información</a></p>`,
     ld: { "@context": "https://schema.org", "@type": "WebApplication", name: NAME, applicationCategory: "TravelApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, inLanguage: "es" },
   };
   if (a === "linea") {
@@ -61,10 +63,55 @@ export function pageFor(pathname) {
       ld: { "@context": "https://schema.org", "@type": s.tram ? "TrainStation" : "BusStop", name: s.name, identifier: s.code ? String(s.code) : id, geo: { "@type": "GeoCoordinates", latitude: s.p[1], longitude: s.p[0] } },
     };
   }
+  // Destinos populares y barrios: qué líneas te dejan cerca, sus postes, Bizi y enlace al planificador.
+  if (a === "como-llegar" && !b) return {
+    title: `Cómo llegar en bus a los sitios más visitados de Zaragoza | ${NAME}`,
+    desc: "Qué autobuses y tranvía te llevan a la Estación Delicias, El Pilar, Puerto Venecia, Grancasa, hospitales, campus y cada barrio de Zaragoza.",
+    canonical: "/como-llegar",
+    body: `<h1>Cómo llegar en bus y tranvía por Zaragoza</h1><h2>Destinos populares</h2><ul>${PLACES.map((x) => `<li><a href="/como-llegar/${x.id}">${esc(x.name)}</a></li>`).join("")}</ul>
+      <h2>Barrios</h2><ul>${DISTRICTS.map((x) => `<li><a href="/barrio/${slugify(x.name)}">${esc(x.name)}</a></li>`).join("")}</ul>`,
+  };
+  if ((a === "como-llegar" && b) || (a === "barrio" && b)) {
+    const pl = a === "barrio" ? districtBySlug(b) : placeById(b);
+    if (!pl) return null;
+    const isB = a === "barrio", { lines, stops } = areaInfo(net, byStop, pl.p, isB ? 700 : 450);
+    const bus = lines.filter((x) => !x.route.tram), tram = lines.filter((x) => x.route.tram);
+    const bz = biziStations().map((s) => ({ s, d: metres(s.p, pl.p) })).filter((x) => x.d < 500).sort((x, y) => x.d - y.d).slice(0, 4);
+    const listL = (arr) => arr.map((x) => `<li><a href="${lineUrl(x.route)}">${esc(kind(x.route))} · ${esc(x.route.long)}</a> — parada <a href="${posteUrl(x.stopId)}">${esc(net.stops[x.stopId].name)}${net.stops[x.stopId].code ? ` (poste ${net.stops[x.stopId].code})` : ""}</a> a ${Math.round(x.d / 10) * 10} m</li>`).join("");
+    const names = [...bus.map((x) => x.route.short).slice(0, 10), ...(tram.length ? ["tranvía"] : [])].join(", ");
+    return {
+      title: isB ? `Bus en ${pl.name} (Zaragoza): líneas, paradas y Bizi | ${NAME}` : `Cómo llegar a ${pl.name} en bus · líneas ${names} | ${NAME}`,
+      desc: isB ? `Líneas de bus${tram.length ? " y tranvía" : ""} que pasan por ${pl.name}, en Zaragoza: ${names}. Paradas, próximos buses en tiempo real y estaciones Bizi.`
+        : `Autobuses${tram.length ? " y tranvía" : ""} que te dejan cerca de ${pl.name} (Zaragoza): ${names}. Parada más cercana de cada línea, tiempo real y Bizi.`,
+      canonical: `/${a}/${b}`,
+      body: `<h1>${isB ? `Bus en ${esc(pl.name)}` : `Cómo llegar a ${esc(pl.name)}`}</h1>
+        ${bus.length ? `<h2>Líneas de bus</h2><ul>${listL(bus)}</ul>` : ""}${tram.length ? `<h2>Tranvía</h2><ul>${listL(tram)}</ul>` : ""}
+        <h2>Paradas más cercanas</h2><ul>${stops.slice(0, 8).map((s) => `<li><a href="${posteUrl(s.id)}">${esc(net.stops[s.id].name)}</a> · ${Math.round(s.d / 10) * 10} m</li>`).join("")}</ul>
+        ${bz.length ? `<h2>Bizi cerca</h2><ul>${bz.map((x) => `<li><a href="/bizi/estacion/${biziSlug(x.s)}">Bizi ${x.s.num} · ${esc(x.s.name)}</a> · ${Math.round(x.d / 10) * 10} m</li>`).join("")}</ul>` : ""}
+        <p><a href="/ir?to=${pl.p[1]},${pl.p[0]}">Calcular cómo llegar desde donde estás</a> · <a href="/como-llegar">Otros destinos</a></p>`,
+      ld: { "@context": "https://schema.org", "@type": "Place", name: pl.name, address: { "@type": "PostalAddress", addressLocality: "Zaragoza", addressCountry: "ES" }, geo: { "@type": "GeoCoordinates", latitude: pl.p[1], longitude: pl.p[0] } },
+    };
+  }
+  // Estación Bizi: nº, nombre, transporte cerca (la disponibilidad en vivo la pone la app).
+  if (a === "bizi" && b === "estacion" && parts[2]) {
+    const num = parseInt(parts[2], 10), s = biziStations().find((x) => x.num === num);
+    if (!s) return null;
+    const { lines } = areaInfo(net, byStop, s.p, 300);
+    return {
+      title: `Bizi ${s.num} · ${s.name}: bicis y anclajes libres ahora | ${NAME}`,
+      desc: `Estación Bizi ${s.num} (${s.name}, Zaragoza): bicis y anclajes libres en tiempo real, estaciones cercanas y buses que paran al lado.`,
+      canonical: `/bizi/estacion/${biziSlug(s)}`,
+      body: `<h1>Bizi ${s.num} · ${esc(s.name)}</h1><p>Bicis y anclajes libres en tiempo real (datos abiertos del Ayuntamiento de Zaragoza).</p>
+        ${lines.length ? `<h2>Buses cerca</h2><ul>${lines.slice(0, 10).map((x) => `<li><a href="${lineUrl(x.route)}">${esc(kind(x.route))}</a> en <a href="${posteUrl(x.stopId)}">${esc(net.stops[x.stopId].name)}</a> · ${Math.round(x.d / 10) * 10} m</li>`).join("")}</ul>` : ""}
+        <p><a href="/bizi">Todas las estaciones Bizi</a></p>`,
+      ld: { "@context": "https://schema.org", "@type": "Place", name: `Bizi ${s.num} · ${s.name}`, geo: { "@type": "GeoCoordinates", latitude: s.p[1], longitude: s.p[0] } },
+    };
+  }
   const simple = {
     lineas: ["Todas las líneas de bus y tranvía de Zaragoza", "Listado de todas las líneas de bus y tranvía de Zaragoza con su recorrido, paradas y tiempo real.",
       `<h1>Líneas de bus y tranvía de Zaragoza</h1><ul>${net.routes.map((r) => `<li><a href="${lineUrl(r)}">${esc(kind(r))} · ${esc(r.long)}</a></li>`).join("")}</ul>`],
-    bizi: ["Bizi Zaragoza: estaciones con bicis y anclajes libres", "Estaciones Bizi de Zaragoza en tiempo real: bicis y anclajes libres cerca de ti o de cualquier calle.", "<h1>Bizi Zaragoza en tiempo real</h1>"],
+    bizi: ["Bizi Zaragoza: estaciones con bicis y anclajes libres", "Estaciones Bizi de Zaragoza en tiempo real: bicis y anclajes libres cerca de ti o de cualquier calle.",
+      `<h1>Bizi Zaragoza en tiempo real</h1><h2>Todas las estaciones</h2><ul>${[...biziStations()].sort((x, y) => x.num - y.num).map((s) => `<li><a href="/bizi/estacion/${biziSlug(s)}">Bizi ${s.num} · ${esc(s.name)}</a></li>`).join("")}</ul>`],
     ir: ["Cómo llegar en bus y tranvía por Zaragoza", "Planifica tu trayecto en bus y tranvía por Zaragoza: opciones con transbordo, tiempo total y hora de llegada.", "<h1>Cómo llegar en bus y tranvía por Zaragoza</h1>"],
     cerca: ["Paradas de bus cerca de ti en Zaragoza", "Los postes de bus y tranvía más cercanos y cuándo llega el próximo, filtrando por línea.", "<h1>Paradas cerca de ti</h1>"],
     info: ["Información, privacidad y código abierto", "Para qué sirve ZGZ Desplázate, qué datos guarda (ninguno personal), buzón de sugerencias y código abierto.", "<h1>Información</h1>"],
@@ -98,9 +145,13 @@ export function renderHtml(dist, pathname, origin) {
 }
 
 export function sitemap(origin) {
-  const day = new Date().toISOString().slice(0, 10), urls = ["/", "/lineas", "/bizi", "/ir", "/info"];
+  const day = new Date().toISOString().slice(0, 10), urls = ["/", "/lineas", "/bizi", "/ir", "/como-llegar", "/info"];
+  for (const x of PLACES) urls.push(`/como-llegar/${x.id}`);
+  for (const x of DISTRICTS) urls.push(`/barrio/${slugify(x.name)}`);
   for (const r of net.routes) { urls.push(lineUrl(r)); r.dirs.forEach((_, i) => urls.push(`${lineUrl(r)}/${dirSlug(r, i)}`)); }
   for (const id of Object.keys(byStop)) urls.push(posteUrl(id));
+  for (const s of biziStations()) if (s.num) urls.push(`/bizi/estacion/${biziSlug(s)}`);
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[...new Set(urls)].map((u) => `<url><loc>${esc(origin + u)}</loc><lastmod>${day}</lastmod></url>`).join("\n")}\n</urlset>\n`;
 }
-export const robots = (origin) => `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${origin}/sitemap.xml\n`;
+// Las URLs con ?parámetros son el estado de cada usuario (trayecto, punto del mapa…): no se rastrean.
+export const robots = (origin) => `User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /*?\n\nSitemap: ${origin}/sitemap.xml\n`;

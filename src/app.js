@@ -4,6 +4,7 @@ import { setMarker, clearLayers, setNetwork, closePopup } from "./map.js";
 import { fmtClock } from "./prediction.js";
 import { serviceInfo, dayType, secOfDay } from "./network.js";
 import { addRecent } from "./saved.js";
+import { PLACES, DISTRICTS } from "./places.js";
 
 export const $ = (id) => document.getElementById(id);
 export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -61,7 +62,10 @@ function pageTitle(name, p) {
   const net = app.net, T = "ZGZ Desplázate";
   if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; return `${s.code ? `Poste ${s.code} · ` : ""}${s.name} | ${T}`; }
   if (name === "route" && net.byId[p.routeId]) { const r = net.byId[p.routeId]; return `${r.tram ? "Tranvía" : `Línea ${r.short}`} → ${r.dirs[p.dirIdx || 0].headsign} | ${T}`; }
-  return { explore: `Líneas | ${T}`, plan: `Cómo llegar | ${T}`, bizi: `Bizi | ${T}`, find: `Cerca de mí | ${T}`, info: `Información | ${T}` }[name] || T;
+  if (name === "place" && p.kind === "place") return `Cómo llegar a ${PLACES.find((x) => x.id === p.id)?.name || "destino"} en bus | ${T}`;
+  if (name === "place" && p.kind === "barrio") return `Bus en ${DISTRICTS.find((x) => slug(x.name) === p.id)?.name || "barrio"} | ${T}`;
+  if (name === "bizi" && p.station) return `Bizi ${p.station} | ${T}`;
+  return { place: `Destinos y barrios | ${T}`, explore: `Líneas | ${T}`, plan: `Cómo llegar | ${T}`, bizi: `Bizi | ${T}`, find: `Cerca de mí | ${T}`, info: `Información | ${T}` }[name] || T;
 }
 
 // Las vistas cambian app.params sobre la marcha (sentido, parada elegida…): esto actualiza la URL sin apilar.
@@ -85,12 +89,16 @@ function stopIdx(net, dir, ref) {
   return i >= 0 ? i : null;
 }
 
-// URLs legibles, todo en la ruta (sin ?parámetros):
+// URLs: slugs para las páginas que se indexan (poste, línea y sentido, Bizi, info) y ?parámetros para lo que
+// elige cada usuario (trayecto, opción, dónde sube y baja, punto del mapa). Las de parámetros llevan canonical a
+// la página base y no se indexan: así Google no ve combinaciones infinitas.
 //   /poste/236/plaza-aragon-capitania          /parada/<id>/<nombre>   (tranvía, sin número de poste)
-//   /linea/35/hacia-parque-goya/sube-236/baja-707/destino-ezjmgu4h
-//   /cerca/linea-35/en-ezjmgu4h                /bizi/en-ezjmgu4h        /lineas   /ir   /info
-// Los puntos del mapa van como geohash (8 letras ≈ 20 m): cortos, sin puntos ni comas.
-// Se siguen entendiendo las URLs antiguas con ?sentido=&sube=&baja=&hasta=&linea=&en=.
+//   /linea/35/hacia-parque-goya?sube=236&baja=707&to=41.65623,-0.87730
+//   /cerca?linea=35&en=41.64880,-0.88910       /bizi?en=41.64880,-0.88910     /lineas   /info/privacidad
+//   /ir?from=41.64880,-0.88910&to=41.65600,-0.87900&modo=bus&linea=35,23&sube=1010&baja=101
+//   /ir?from=…&to=…&modo=bizi&sube=178&baja=38  (nº de estación Bizi)
+// Los puntos van como «lat,lon» con 5 decimales (≈ 1 m). Se siguen entendiendo las URLs antiguas
+// (/sube-236/baja-707/destino-<geohash>, /ir/desde-…/hasta-…/opcion-N, /en-bus-35, /en-bizi/estaciones-…).
 export const slug = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
   .replace(/n\.?\s*º/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
 const GH = "0123456789bcdefghjkmnpqrstuvwxyz";
@@ -117,6 +125,16 @@ export function ungeohash(h) {
 const dirSlug = (r, i) => { const s = slug(r.dirs[i].headsign); return r.dirs.some((d, j) => j !== i && slug(d.headsign) === s) ? `sentido-${i + 1}` : `hacia-${s}`; };
 const seg = (parts, prefix) => parts.find((x) => x.startsWith(prefix + "-"))?.slice(prefix.length + 1) ?? null;
 
+// Punto como «lat,lon» (5 decimales). Internamente los puntos son [lon, lat].
+export const ll = (p) => `${p[1].toFixed(5)},${p[0].toFixed(5)}`;
+const qs = (o) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(o)) if (v != null && v !== "") u.set(k, v); const s = u.toString().replace(/%2C/g, ","); return s ? `?${s}` : ""; };
+// Nombre de un punto: un destino popular o barrio si coincide (≤ 60 m), si no la parada más cercana.
+export function labelFor(net, p) {
+  for (const x of PLACES) if (Math.hypot((x.p[0] - p[0]) * 74, (x.p[1] - p[1]) * 111) * 1000 < 60) return x.name;
+  for (const x of DISTRICTS) if (Math.hypot((x.p[0] - p[0]) * 74, (x.p[1] - p[1]) * 111) * 1000 < 60) return `Barrio ${x.name}`;
+  return placeLabel(net, p);
+}
+
 export function toUrl(name, p = {}) {
   const net = app.net;
   if (name === "poste") {
@@ -124,26 +142,26 @@ export function toUrl(name, p = {}) {
     return st?.code ? `/poste/${st.code}/${slug(st.name)}` : `/parada/${encodeURIComponent(p.id)}/${slug(st?.name || "")}`;
   }
   if (name === "route") {
-    const r = net.byId[p.routeId], dirIdx = p.dirIdx || 0, d = r.dirs[dirIdx], out = [`/linea/${encodeURIComponent(r.short.toLowerCase())}`, dirSlug(r, dirIdx)];
-    if (p.board != null) out.push(`sube-${stopRef(net, d.stops[p.board])}`);
-    if (p.board != null && p.dest != null) out.push(`baja-${stopRef(net, d.stops[p.dest])}`);
-    if (p.board != null && p.to?.p) out.push(`destino-${geohash(p.to.p)}`);
-    return out.join("/");
+    const r = net.byId[p.routeId], dirIdx = p.dirIdx || 0, d = r.dirs[dirIdx];
+    const has = p.board != null;
+    return `/linea/${encodeURIComponent(r.short.toLowerCase())}/${dirSlug(r, dirIdx)}` + qs({
+      sube: has ? stopRef(net, d.stops[p.board]) : null,
+      baja: has && p.dest != null ? stopRef(net, d.stops[p.dest]) : null,
+      to: has && p.to?.p ? ll(p.to.p) : null,
+    });
   }
-  if (name === "find") {
-    const out = ["/cerca"];
-    if (p.line) out.push(`linea-${slug(p.line)}`);
-    if (p.point) out.push(`en-${geohash(p.point)}`);
-    return out.join("/");
-  }
-  if (name === "bizi") return p.point ? `/bizi/en-${geohash(p.point)}` : "/bizi";
+  if (name === "find") return "/cerca" + qs({ linea: p.line ? p.line.toLowerCase() : null, en: p.point ? ll(p.point) : null });
+  if (name === "bizi") return p.station ? `/bizi/estacion/${p.station}${p.stationSlug ? `-${p.stationSlug}` : ""}` : "/bizi" + qs({ en: p.point ? ll(p.point) : null });
+  if (name === "place") return p.kind === "barrio" ? `/barrio/${p.id}` : p.kind === "place" ? `/como-llegar/${p.id}` : "/como-llegar";
   if (name === "explore") return "/lineas";
   if (name === "plan") {
-    const out = ["/ir"];
-    if (p.origin?.p) out.push(`desde-${geohash(p.origin.p)}`);
-    if (p.dest?.p) out.push(`hasta-${geohash(p.dest.p)}`);
-    if (p.origin && p.dest && p.sel != null) out.push(`opcion-${p.sel + 1}`);
-    return out.join("/");
+    const both = !!(p.origin?.p && p.dest?.p);
+    const o = { from: p.origin?.p ? ll(p.origin.p) : null, to: p.dest?.p ? ll(p.dest.p) : null };
+    // La opción elegida va por lo que es (líneas o estaciones), no por su posición en la lista, que cambia con la hora.
+    if (both && p.sel === "bizi") Object.assign(o, { modo: "bizi", sube: p.bz?.[0], baja: p.bz?.[1] });
+    else if (both && p.via) Object.assign(o, { modo: "bus", linea: p.via.replace(/-/g, ","), sube: p.sube, baja: p.baja });
+    else if (both && p.sel != null) o.opcion = p.sel + 1;
+    return "/ir" + qs(o);
   }
   if (name === "info") return p.section ? `/info/${p.section}` : "/info";
   return "/";
@@ -152,7 +170,15 @@ export function toUrl(name, p = {}) {
 export function fromUrl(loc = location) {
   const net = app.net, parts = loc.pathname.split("/").filter(Boolean).map(decodeURIComponent), q = new URLSearchParams(loc.search);
   const [a, b] = parts, rest = parts.slice(2);
-  const pt = (v) => { if (!v) return null; if (/^[0-9b-hjkmnp-z]{5,12}$/.test(v)) return ungeohash(v); const x = v.split(",").map(Number); return x.length === 2 && x.every(Number.isFinite) ? x : null; };
+  // Punto: «lat,lon» (nuevo), «lon,lat» (antiguo) o geohash (antiguo). En Zaragoza lat ≈ 41,6 y lon ≈ -0,9.
+  const pt = (v) => {
+    if (!v) return null;
+    if (/^[0-9b-hjkmnp-z]{5,12}$/.test(v)) return ungeohash(v);
+    const x = v.split(",").map(Number);
+    if (x.length !== 2 || !x.every(Number.isFinite)) return null;
+    return Math.abs(x[0]) > Math.abs(x[1]) ? [x[1], x[0]] : x;
+  };
+  const place = (p) => (p ? { p, label: labelFor(net, p) } : null);
   if (a === "poste" && net.byCode[b]) return { name: "poste", params: { id: net.byCode[b] } };
   if (a === "parada" && net.byStop[b]) return { name: "poste", params: { id: b } };
   if (a === "linea" && b) {
@@ -162,19 +188,31 @@ export function fromUrl(loc = location) {
     let dirIdx = ds ? r.dirs.findIndex((_, i) => dirSlug(r, i) === ds) : -1;
     if (dirIdx < 0) dirIdx = Math.min(+q.get("sentido") || 0, r.dirs.length - 1);
     const d = r.dirs[dirIdx];
-    const board = stopIdx(net, d, seg(rest, "sube") ?? q.get("sube")), dest = stopIdx(net, d, seg(rest, "baja") ?? q.get("baja"));
-    const h = pt(seg(rest, "destino") ?? q.get("hasta")), to = h ? { p: h, label: placeLabel(net, h) } : null;
+    const board = stopIdx(net, d, q.get("sube") ?? seg(rest, "sube")), dest = stopIdx(net, d, q.get("baja") ?? seg(rest, "baja"));
+    const to = place(pt(q.get("to") ?? seg(rest, "destino") ?? q.get("hasta")));
     return { name: "route", params: { routeId: r.id, dirIdx, board, dest: board != null && dest > board ? dest : null, to: board != null ? to : null } };
   }
   if (a === "cerca") {
-    const all = parts.slice(1), line = seg(all, "linea") ?? q.get("linea");
-    return { name: "find", params: { tab: "dist", line: line ? findRoute(net, line)?.short || null : null, point: pt(seg(all, "en") ?? q.get("en")) } };
+    const all = parts.slice(1), line = q.get("linea") ?? seg(all, "linea");
+    return { name: "find", params: { tab: "dist", line: line ? findRoute(net, line)?.short || null : null, point: pt(q.get("en") ?? seg(all, "en")) } };
   }
-  if (a === "bizi") return { name: "bizi", params: { point: pt(seg(parts.slice(1), "en")) } };
+  if (a === "bizi" && b === "estacion" && parseInt(parts[2], 10) > 0) return { name: "bizi", params: { station: parseInt(parts[2], 10), stationSlug: parts[2].replace(/^[0-9]+-?/, "") || null } };
+  if (a === "bizi") return { name: "bizi", params: { point: pt(q.get("en") ?? seg(parts.slice(1), "en")) } };
+  if (a === "como-llegar") return { name: "place", params: b ? { kind: "place", id: b } : { kind: "index" } };
+  if (a === "barrio" && b) return { name: "place", params: { kind: "barrio", id: b } };
   if (a === "lineas") return { name: "explore", params: {} };
   if (a === "ir") {
-    const all = parts.slice(1), o = pt(seg(all, "desde")), d = pt(seg(all, "hasta")), n = +seg(all, "opcion");
-    return { name: "plan", params: { origin: o ? { p: o, label: placeLabel(net, o) } : null, dest: d ? { p: d, label: placeLabel(net, d) } : null, sel: o && d && n > 0 ? n - 1 : null } };
+    const all = parts.slice(1);
+    const o = pt(q.get("from") ?? seg(all, "desde")), d = pt(q.get("to") ?? seg(all, "hasta")), both = !!(o && d);
+    // Formato nuevo (?modo=) o antiguo (/en-bus-35, /en-bizi/estaciones-178-38, /opcion-N).
+    const oldEn = seg(all, "en"), modo = q.get("modo") ?? (oldEn === "bizi" ? "bizi" : oldEn?.startsWith("bus-") ? "bus" : null);
+    const lineas = q.get("linea") ?? (oldEn?.startsWith("bus-") ? oldEn.slice(4) : null);
+    const oldBz = (seg(all, "estaciones") || "").split("-").map(Number).filter((x) => x > 0);
+    const bz = modo === "bizi" ? (q.get("sube") && q.get("baja") ? [+q.get("sube"), +q.get("baja")] : oldBz.length === 2 ? oldBz : null) : null;
+    const n = +(q.get("opcion") ?? seg(all, "opcion"));
+    const via = both && modo === "bus" && lineas ? lineas.toLowerCase().replace(/,/g, "-") : null;
+    const sel = !both ? null : modo === "bizi" ? "bizi" : via ? 0 : n > 0 ? n - 1 : null;
+    return { name: "plan", params: { origin: place(o), dest: place(d), sel, via, bz, sube: via ? q.get("sube") : null, baja: via ? q.get("baja") : null } };
   }
   if (a === "info") return { name: "info", params: { section: b || null } };
   return null;

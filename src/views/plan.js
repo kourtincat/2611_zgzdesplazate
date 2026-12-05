@@ -6,12 +6,15 @@ import { setNetwork, setMarker, setData, fc, line, setPostes } from "../map.js";
 import { fmtClock } from "../prediction.js";
 import { PLACES, DISTRICTS } from "../places.js";
 import { setPlaces, showLayers } from "../map.js";
-import { showBizi, biziTrip, BIZI } from "../bizi.js";
+import { showBizi, biziTrip, withBikeRoute, BIZI } from "../bizi.js";
 import { haversine } from "../geo.js";
 
 const WALK = 1.2, DETOUR = 1.3;
 const walkMin = (d) => Math.max(1, Math.round((d * DETOUR) / WALK / 60));
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+// Identificador estable de una opción de bus para la URL: sus líneas («35», «35-23» con transbordo).
+const viaOf = (o) => o.legs.map((l) => l.route.short.toLowerCase()).join("-");
+const fmtKm = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 export default {
   name: "plan",
@@ -98,7 +101,7 @@ export default {
 
   // Cada paso (origen, destino, opción) es una entrada del historial: «atrás» vuelve al paso anterior.
   step(patch) { go("plan", { ...app.params, ...patch }); },
-  set(which, val) { this.step({ [which]: val, sel: null }); },
+  set(which, val) { this.step({ [which]: val, sel: null, via: null, bz: null, sube: null, baja: null }); },
 
   renderResults() {
     const p = app.params, net = app.net;
@@ -109,6 +112,9 @@ export default {
     fitTo([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { maxZoom: 16 });
     setNetwork(app.map, app.net, null, false);
     const chips = ["origin", "dest"].map((k) => `<button class="od-chip" data-edit="${k}"><span class="od-dot ${k}">${k === "origin" ? "A" : "B"}</span><span><small>${k === "origin" ? "Desde" : "Hasta"}</small><b>${esc(p[k].label)}</b></span><span class="od-edit">cambiar</span></button>`).join("");
+    if (this.sel === "bizi") return this.renderBiziDetail(chips);
+    // Opción de bus elegida por sus líneas (la URL); si ya no sale entre las mejores, se vuelve a la lista.
+    if (p.via) { const i = this.options.findIndex((o) => viaOf(o) === p.via); this.sel = i >= 0 ? i : null; }
     if (this.sel != null && this.options[this.sel]) return this.renderDetail(chips);
     const walkOnly = dist < 1500 ? `<div class="opt walk"><b>🚶 Andando ≈ ${walkMin(dist)} min</b><span class="meta">${Math.round(dist * DETOUR)} m aprox.</span></div>` : "";
     $("sheet-body").innerHTML = `${chips}<h3 class="step-title">Cómo llegar</h3>${walkOnly}<div id="pl-bizi"></div>
@@ -128,19 +134,47 @@ export default {
     const box = $("pl-bizi");
     if (!box || !o || app.view !== this || app.params !== p) return;
     this.bizi = o;
-    const st = (s, what) => `<b>Bizi${s.num ? ` ${s.num}` : ""} · ${esc(s.name)}</b> <span class="meta">(${what})</span>`;
     box.innerHTML = `<div class="opt bizi-opt" data-bizi role="button" tabindex="0">
       <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · en Bizi</span></div>
       <div class="opt-legs">🚶 ${walkMin(o.walkA)}' <span class="leg">${badge(BIZI, "xs")}<small>${Math.round(o.ride / 60)}'</small></span> 🚶 ${walkMin(o.walkB)}'</div>
-      <ol class="itinerary bz-steps" hidden>
-        <li class="st-walk">🚶 Anda ${walkMin(o.walkA)} min hasta ${st(o.from, `${o.from.bikes} bicis`)}</li>
-        <li class="st-ride bz-ride">🚲 Pedalea ≈ ${Math.round(o.ride / 60)} min (${(o.rideM / 1000).toFixed(1)} km) hasta ${st(o.to, `${o.to.docks} anclajes libres`)}</li>
-        <li class="st-walk">🚶 Anda ${walkMin(o.walkB)} min hasta <b>${esc(p.dest.label)}</b></li></ol></div>`;
+      <div class="meta">De la estación <b>${o.from.num} · ${esc(o.from.name)}</b> (${o.from.bikes} bicis) a la <b>${o.to.num} · ${esc(o.to.name)}</b> (${o.to.docks} anclajes)</div>
+      <div class="opt-foot"><button class="opt-go" data-bizi>Ver ruta →</button></div></div>`;
+  },
+
+  // Detalle Bizi: estaciones elegidas (en la URL), disponibilidad ahora y ruta en bici por calles (carril bici si lo hay).
+  async renderBiziDetail(chips) {
+    const p = app.params, body = $("sheet-body");
+    body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button><p class="meta">Calculando la ruta en bici…</p>`;
+    let o = await biziTrip(p.origin.p, p.dest.p, p.bz);
+    if (app.view !== this || app.params !== p) return;
+    if (!o) { body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button><p class="meta">Ahora no hay estaciones Bizi útiles para este trayecto.</p>`; return; }
+    o = await withBikeRoute(o);
+    if (app.view !== this || app.params !== p) return;
+    this.bizi = o;
+    const warnA = !o.from.on || o.from.bikes === 0 ? `<div class="banner">Ahora no quedan bicis en esta estación: vuelve a la lista para otra.</div>` : "";
+    const warnB = !o.to.on || o.to.docks === 0 ? `<div class="banner">Ahora no hay anclajes libres en la de llegada.</div>` : "";
+    const streets = o.route?.streets?.length
+      ? `<ol class="bz-streets">${o.route.streets.map((s) => `<li class="${/carril bici/.test(s.name) ? "lane" : s.push ? "push" : ""}"><b>${esc(s.name)}</b><span class="meta">${fmtKm(s.m)}</span></li>`).join("")}</ol>`
+      : `<p class="meta">No se ha podido calcular la ruta por calles; en el mapa, la línea recta entre estaciones.</p>`;
+    const st = (s) => `<b>Bizi ${s.num} · ${esc(s.name)}</b>`;
+    body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button>
+      <h3 class="step-title">≈ ${Math.round(o.total / 60)} min en Bizi · llegas ~${fmtClock(o.arrive)}</h3>
+      <ol class="itinerary">
+        <li class="st-walk">🚶 Anda ${walkMin(o.walkA)} min (${Math.round(o.walkA * DETOUR)} m) hasta la estación ${st(o.from)}
+          <span class="meta"><b class="live">${o.from.bikes}</b> bicis disponibles ahora</span>${warnA}</li>
+        <li class="st-ride bz-ride"><div>${badge(BIZI)} <b>Pedalea ≈ ${Math.round(o.ride / 60)} min · ${fmtKm(o.rideM)}</b></div>
+          <span class="meta">Por:</span>${streets}</li>
+        <li class="st-walk">🅿 Deja la bici en ${st(o.to)} <span class="meta"><b class="live">${o.to.docks}</b> anclajes libres ahora</span>${warnB}</li>
+        <li class="st-walk">🚶 Anda ${walkMin(o.walkB)} min hasta <b>${esc(p.dest.label)}</b></li></ol>
+      <p class="meta">Ruta en bici: OpenStreetMap (OSRM, perfil bici: prefiere carriles bici y calles tranquilas). Disponibilidad: Bizi Zaragoza, en vivo.</p>`;
+    this.drawBizi(o);
   },
   drawBizi(o) {
-    const p = app.params;
-    setData(app.map, "plan", fc([line([p.origin.p, o.from.p], { kind: "walk" }), line([o.from.p, o.to.p], { kind: "ride", color: "#54a097" }), line([o.to.p, p.dest.p], { kind: "walk" })]));
-    setPostes(app.map, []);
+    const p = app.params, ride = o.route?.coords || [o.from.p, o.to.p];
+    setData(app.map, "plan", fc([line([p.origin.p, o.from.p], { kind: "walk" }), line(ride, { kind: "ride", color: BIZI.color }), line([o.to.p, p.dest.p], { kind: "walk" })]));
+    setPostes(app.map, [o.from, o.to].map((s) => ({ id: `bz${s.num}`, p: s.p, label: `Bizi ${s.num}` })));
+    const lo = [p.origin.p[0], p.dest.p[0], ...ride.map((c) => c[0])], la = [p.origin.p[1], p.dest.p[1], ...ride.map((c) => c[1])];
+    fitTo([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { maxZoom: 16 });
   },
 
   renderDetail(chips) {
@@ -192,11 +226,16 @@ export default {
     const res = t.closest("[data-res]");
     if (res) { const r = this.results[+res.dataset.res]; return this.set(this.stage === "origin" ? "origin" : this.stage === "dest" ? "dest" : "dest", { p: r.p, label: r.title }); }
     const edit = t.closest("[data-edit]");
-    if (edit) { const k = edit.dataset.edit; return this.step({ [k]: null, sel: null }); }
+    if (edit) { const k = edit.dataset.edit; return this.step({ [k]: null, sel: null, via: null, bz: null, sube: null, baja: null }); }
     const bz = t.closest("[data-bizi]");
-    if (bz && this.bizi) { const s = bz.querySelector(".bz-steps"); s.hidden = !s.hidden; bz.classList.toggle("on", !s.hidden); if (!s.hidden) this.drawBizi(this.bizi); else if (this.options[0]) this.drawOption(this.options[0]); return; }
+    if (bz && this.bizi) return this.step({ sel: "bizi", bz: [this.bizi.from.num, this.bizi.to.num], via: null, sube: null, baja: null });
     const opt = t.closest("[data-opt]");
-    if (opt) return this.step({ sel: +opt.dataset.opt });
+    if (opt) {
+      // Opción de bus: sus líneas, el poste donde subes y el último donde bajas (todo a la URL).
+      const i = +opt.dataset.opt, o = this.options[i], net = app.net, f = o.legs[0], l = o.legs[o.legs.length - 1];
+      const code = (lg, j) => net.stops[lg.route.dirs[lg.dirIdx].stops[j]].code ?? null;
+      return this.step({ sel: i, via: viaOf(o), sube: code(f, f.from), baja: code(l, l.to), bz: null });
+    }
     if (t.closest("[data-back-opts]")) return back();
     const live = t.closest("[data-live]");
     if (live) {
