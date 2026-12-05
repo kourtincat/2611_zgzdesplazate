@@ -2,7 +2,7 @@
 import { app, $, esc, go, fly, simpleTop, locate, myPos, badge, posteLabel, arrivals, cooled, setPick, serviceChip, syncUrl, findRoute } from "../app.js";
 import { ic } from "../icons.js";
 import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../network.js";
-import { setPostes } from "../map.js";
+import { setPostes, setLine, setData, animateArrows } from "../map.js";
 import { lineList } from "./explore.js";
 import { biziNear, biziClass } from "../bizi.js";
 import { scheduledPasses, fmtClock } from "../prediction.js";
@@ -58,6 +58,7 @@ export default {
   render() {
     for (const b of document.querySelectorAll(".tabs button")) b.classList.toggle("on", b.dataset.tab === this.tab);
     setPostes(app.map, []);
+    this.showLine(null);
     $("find-body").onclick = null;
     ({ dist: () => this.renderDist(), code: () => this.renderCode(), route: () => this.renderRoute() })[this.tab]();
   },
@@ -99,10 +100,18 @@ export default {
       this.render();
     };
     setPostes(app.map, near.map((s, i) => ({ id: s.id, p: net.stops[s.id].p, label: net.stops[s.id].tram ? net.stops[s.id].name : String(net.stops[s.id].code), sel: i === 0 })));
+    // Línea filtrada: resaltada como en su vista (gruesa, el sentido más cercano delante) y con las flechas de sentido.
+    this.showLine(line, line ? near.reduce((a, b) => (b.d < a.d ? b : a)).only.dirIdx : 0);
     if (!this._fitted) { fly({ center: p, zoom: 16, pitch: app.flat ? 0 : 50 }); this._fitted = true; }
     cooled($("find-refresh"), () => this.loadTimes(near));
     $("near-postes").onclick = (e) => this.onListClick(e);
     this.loadTimes(near);
+  },
+  showLine(route, dirIdx = 0) {
+    if (!route) { setData(app.map, "sel"); animateArrows(app.map, null); return; }
+    const geoms = route.dirs.map((x) => (app.flat ? x.flat : x.real));
+    setLine(app.map, route, geoms, dirIdx);
+    animateArrows(app.map, route, route.dirs[dirIdx], geoms[dirIdx]);
   },
   card(s, rows) {
     const st = app.net.stops[s.id];

@@ -22,6 +22,11 @@ const ALERTS = [1, 2, 3, 5, 8, 10];
 const POLL_EVERY = 20000, SCAN_FRESH = 180000;
 const vehicle = (r) => (r.tram ? "tranvía" : "bus");
 const walkSec = (m) => (m * 1.3) / 1.2;
+// Pie: cada frase es un bloque que no se parte; si no cabe, salta entera a la línea siguiente.
+const setFoot = (...parts) => {
+  const el = $("foot");
+  if (el) el.innerHTML = parts.map((p) => p.split(/(?<=:) (?=usamos)/).map((x) => `<span class="ft">${esc(x)}</span>`).join(" ")).join(" · ");
+};
 const walkMin = (m) => Math.max(1, Math.round(walkSec(m) / 60));
 
 export default {
@@ -358,7 +363,7 @@ export default {
     $("scan-meta").textContent = this.scan_ ? `revisada hace ${Math.round((now - this.scan_.at) / 1000)} s · ${scanBuses.length} ${vehicle(r)}${scanBuses.length === 1 ? "" : "es"}` : "";
     $("api-banner").hidden = !apiDown;
     if (!has) {
-      $("foot").textContent = `${feedLabel(net, r)} · ${r.live ? "buses según la última revisión de la línea" : "Tranvía: sólo horario"}`;
+      setFoot(feedLabel(net, r), `${r.live ? "buses según la última revisión de la línea" : "Tranvía: sólo horario"}`);
       return this.renderExtra();
     }
 
@@ -433,7 +438,7 @@ export default {
     $("habit-note").textContent = habit.length
       ? `Hábito observado en esta parada: ${habit.slice(0, 8).map((h) => fmtClock(h.sec)).join(" · ")}${habit.length > 8 ? "…" : ""}`
       : "Aún no hay hábito observado aquí (el sistema aprende con los snapshots diarios).";
-    $("foot").textContent = `${feedLabel(net, r)} · ${this.poll_?.U?.ok ? `poste actualizado hace ${Math.round((now - this.poll_.at) / 1000)} s` : r.live ? "sin datos de Avanza" : "Tranvía: sólo horario"}`;
+    setFoot(feedLabel(net, r), `${this.poll_?.U?.ok ? `poste actualizado hace ${Math.round((now - this.poll_.at) / 1000)} s` : r.live ? "sin datos de Avanza" : "Tranvía: sólo horario"}`);
     this.renderExtra();
   },
 

@@ -58,15 +58,15 @@ $("go-here").onclick = () => usePick("dest");
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f4f4f2" : "#000000";
-  $("theme-btn").innerHTML = ic(t === "light" ? "moon" : "sun");
-  $("theme-btn").setAttribute("aria-label", t === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
-  setMapTheme(map, t);
+  $("theme-btn").querySelector(".tm-ic").innerHTML = ic(t === "light" ? "moon" : "sun");
+  $("theme-btn").querySelector(".tm-l").textContent = t === "light" ? "Tema oscuro" : "Tema claro";
+    setMapTheme(map, t);
 }
 applyTheme(pref.get("pw-theme", "dark"));
 $("theme-btn").onclick = () => { const t = document.documentElement.dataset.theme === "light" ? "dark" : "light"; pref.set("pw-theme", t); applyTheme(t); };
 
 // Funciones sociales («Estoy en la parada», «He cogido el bus», señales de otros usuarios).
-function paintSocial() { $("social-btn").setAttribute("aria-pressed", String(app.social)); $("social-btn").classList.toggle("on", app.social); }
+function paintSocial() { $("social-btn").setAttribute("aria-checked", String(app.social)); $("social-btn").classList.toggle("on", app.social); $("social-btn").querySelector(".tm-state").textContent = app.social ? "Sí" : "No"; }
 paintSocial();
 $("social-btn").onclick = () => {
   app.social = !app.social;
@@ -75,8 +75,15 @@ $("social-btn").onclick = () => {
   toast(app.social ? "Funciones sociales activadas" : "Funciones sociales ocultas");
   app.view?.redraw?.();
 };
-$("gps-btn").innerHTML = ic("locate");
-$("recenter-btn").innerHTML = ic("recenter");
+$("gps-btn").querySelector(".tm-ic").innerHTML = ic("locate");
+$("recenter-btn").querySelector(".tm-ic").innerHTML = ic("recenter");
+// Herramientas del mapa: llave inglesa arriba a la derecha que despliega tema, ubicación, vista inicial y social.
+$("tools-btn").innerHTML = ic("wrench");
+const toolsOpen = (on) => { $("tools-menu").hidden = !on; $("tools-btn").setAttribute("aria-expanded", String(on)); $("tools-btn").classList.toggle("on", on); };
+$("tools-btn").onclick = (e) => { e.stopPropagation(); toolsOpen($("tools-menu").hidden); };
+$("tools-menu").addEventListener("click", (e) => { if (e.target.closest(".tm-item") && e.target.closest("#social-btn, #theme-btn") == null) toolsOpen(false); });
+document.addEventListener("click", (e) => { if (!e.target.closest(".map-tools")) toolsOpen(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") toolsOpen(false); });
 // El logo de la cabecera se deshace y vuelve a formarse cruzando líneas, a ratos y al azar (entre 7 y 20 s).
 (function logoLife() {
   setTimeout(() => {

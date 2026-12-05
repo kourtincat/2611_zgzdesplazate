@@ -50,12 +50,13 @@
   <button id="wait-bar" class="wait-bar" hidden></button>
 
   <div class="map-tools">
-    <button id="theme-btn" class="pill icon" title="Tema claro / oscuro" aria-label="Cambiar a tema claro"></button>
-    <button id="gps-btn" class="pill icon" title="Mi ubicación" aria-label="Mi ubicación"></button>
-    <button id="recenter-btn" class="pill icon" title="Volver a la vista inicial" aria-label="Volver a la vista inicial del mapa"></button>
-    <button id="social-btn" class="pill icon" title="Funciones sociales" aria-label="Funciones sociales" aria-pressed="true">
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.4.2 4 1.8 4.5 4.3"/></svg>
-    </button>
+    <button id="tools-btn" class="pill icon" title="Herramientas del mapa" aria-label="Herramientas del mapa" aria-haspopup="true" aria-expanded="false" aria-controls="tools-menu"></button>
+    <div id="tools-menu" class="tools-menu" role="menu" hidden>
+      <button id="theme-btn" class="tm-item" role="menuitem"><span class="tm-ic"></span><span class="tm-l">Tema claro</span></button>
+      <button id="gps-btn" class="tm-item" role="menuitem"><span class="tm-ic"></span><span class="tm-l">Mi ubicación</span></button>
+      <button id="recenter-btn" class="tm-item" role="menuitem"><span class="tm-ic"></span><span class="tm-l">Vista inicial</span></button>
+      <button id="social-btn" class="tm-item" role="menuitemcheckbox" aria-checked="true"><span class="tm-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16.5 14.2c2.4.2 4 1.8 4.5 4.3"/></svg></span><span class="tm-l">Funciones sociales</span><span class="tm-state"></span></button>
+    </div>
   </div>
 
   <!-- Localizador: panel deslizable -->

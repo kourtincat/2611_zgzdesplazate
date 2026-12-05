@@ -834,3 +834,77 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .top-title > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Tarjetas con nombre y datos: los nombres largos de parada parten palabras si hace falta, sin desbordar */
 .fc-main strong, .rr-main b, .res-item b, .od-chip b, .opt-legs, .itinerary li { overflow-wrap: anywhere; }
+
+/* =====================================================================================================
+   Señalética, repaso general: marco blanco de 2 px en lo que se enmarca (panel, cabecera, sentido), esquinas
+   6 px (botones) / 8 px (bloques), sin sombras, brillos, desenfoques ni translúcidos.
+   ===================================================================================================== */
+/* Panel: marco blanco estable alrededor de todo el menú */
+#sheet { border: 2px solid var(--frame); border-bottom: 0; border-radius: 8px 8px 0 0; }
+@media (min-width: 900px) { #sheet { border-bottom: 2px solid var(--frame); border-radius: 8px; } }
+/* Cabecera: la burbuja de línea / título es un rótulo enmarcado, no una cápsula gris */
+:root { --frame: #3d3f45; --frame-hi: #232428; }
+:root[data-theme="light"] { --frame: #c4c6cb; --frame-hi: #e2e3e7; }
+.route-id, .top-title { border: 2px solid var(--frame); border-radius: 6px; background: var(--panel); }
+.icon-btn { border-radius: 6px; }
+/* Botones de la cabecera: mismo rótulo enmarcado que la caja de la línea (fondo del panel, marco gris, icono blanco) */
+#topbar .icon-btn { background: var(--panel); color: var(--ink); border: 2px solid var(--frame); }
+#topbar .icon-btn:hover, #topbar .icon-btn:active { background: var(--frame-hi); border-color: var(--ink); }
+.lb { border-radius: 4px; }
+.lb.lg { border-radius: 5px; }
+/* Sentido: un único interruptor enmarcado, dos mitades pegadas; la elegida, rellena */
+.dir-seg { gap: 0; border: 2px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.dir-seg button, .dir-seg button.on { border: 0; border-radius: 0; box-shadow: none; padding: 8px 12px; }
+.dir-seg button { background: transparent; }
+.dir-seg button + button { border-left: 2px solid var(--ink); }
+.dir-seg button.on { background: var(--ink); }
+.dir-seg button:not(.on) small { color: var(--mute); }
+.dir-seg button:not(.on) b { color: var(--ink); }
+/* Fila del recorrido tocada o bajo el ratón: marco blanco y gris sutil que se separa del negro */
+.row:hover, .row.open { background: #232428; box-shadow: inset 0 0 0 2px var(--ink); border-radius: 6px; }
+:root[data-theme="light"] .row:hover, :root[data-theme="light"] .row.open { background: #e2e3e7; }
+.lt-row:hover { background: #232428; }
+:root[data-theme="light"] .lt-row:hover { background: #e2e3e7; }
+/* Sin relieves: fuera sombras, brillos y desenfoques */
+.map-tools .pill, #social-btn.on, .start-here, .wait-bar, .row-actions, .stop-pop .maplibregl-popup-content,
+:root[data-theme="light"] .row-actions, :root[data-theme="light"] .stop-pop .maplibregl-popup-content,
+.ball, .rail.trip { box-shadow: none; }
+.map-tools .pill, .wait-bar { backdrop-filter: none; }
+:root { --glass: #0b0b0d; --btn-shadow: none; }
+:root[data-theme="light"] { --glass: #fff; --btn-shadow: none; }
+.map-tools .pill { border: 2px solid #0b0b0d; }
+.row-actions, .stop-pop .maplibregl-popup-content { border: 2px solid var(--ink); }
+.start-here { border-radius: 6px; border: 2px solid #000; }
+.wait-bar { border-width: 2px; border-radius: 8px; }
+/* Esquinas: 6 px lo que se pulsa, 8 px los bloques */
+.cta, .board, .opt-go, .ghost-btn, .tabs button, .switch, #toast, .field input, .field.barrio select, .info textarea, .search input { border-radius: 6px; }
+.menu-item, .switch-row, .tabs, .poste-card, .trip-sum, .extra-wall, dialog { border-radius: 8px; }
+.mi-icon { border-radius: 6px; }
+.switch::after { border-radius: 4px; }
+/* Pie: cada frase en bloque; salta de línea entre frases, nunca en medio */
+.foot .ft { display: inline-block; }
+/* Herramientas del mapa: una llave inglesa enmarcada que despliega un bloque con las cuatro opciones */
+.map-tools #tools-btn { background: var(--panel); color: var(--ink); border: 2px solid var(--frame); }
+.map-tools #tools-btn.on, .map-tools #tools-btn:hover { border-color: var(--ink); background: var(--frame-hi); }
+.tools-menu { position: absolute; top: 50px; right: 0; min-width: 214px; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--panel); border: 2px solid var(--frame); border-radius: 8px; }
+.tm-item { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px 0 4px; border: 0; border-radius: 6px; background: transparent;
+  color: var(--ink); font-weight: 800; font-size: 14px; text-align: left; white-space: nowrap; }
+.tm-item:hover, .tm-item:focus-visible { background: var(--frame-hi); outline: none; box-shadow: inset 0 0 0 2px var(--ink); }
+.tm-ic { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 6px; background: var(--btn); color: var(--btn-ink); }
+.tm-ic .ic, .tm-ic svg { width: 20px; height: 20px; }
+.tm-l { flex: 1; }
+.tm-state { font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--mute); text-transform: uppercase; }
+#social-btn.tm-item, #social-btn.tm-item.on { display: flex; background: transparent; border: 0; box-shadow: none; color: var(--ink); border-radius: 6px; }
+#social-btn.tm-item:hover { background: var(--frame-hi); box-shadow: inset 0 0 0 2px var(--ink); }
+#social-btn.on .tm-ic { background: var(--ok); color: #000; }
+#social-btn.on .tm-state { color: var(--ok); }
+/* Parada elegida (SUBES / BAJAS): se queda marcada igual que al pasar por encima, no sólo en hover */
+.row.key { background: #232428; box-shadow: inset 0 0 0 2px var(--ink); border-radius: 6px; }
+:root[data-theme="light"] .row.key { background: #e2e3e7; }
+/* Cabecera de la web (logo + nombre): rótulo enmarcado como el resto, sin cápsula, sombra ni desenfoque */
+.brand-home { height: 50px; padding: 0 16px 0 6px; border-radius: 8px; background: var(--panel); border: 2px solid var(--frame);
+  box-shadow: none; backdrop-filter: none; }
+@media (min-width: 900px) {
+  .brand-home, body[data-view="menu"] .brand-home { height: 54px; border-radius: 8px; border: 2px solid var(--frame); background: var(--panel); }
+}
