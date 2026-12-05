@@ -922,3 +922,18 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .info .cred li { margin-bottom: 8px; line-height: 1.45; }
 .info .cred li::marker { color: var(--mute); }
 .info .cred a { font-weight: 700; overflow-wrap: anywhere; }
+/* Escritorio: marca y panel forman un solo bloque, como en móvil. En el inicio la marca va dentro del panel (junto a «i»);
+   en el resto de pantallas, la misma fila de marca queda fija encima del panel, pegada a él y en el mismo sitio, sin
+   transiciones: el logo no se mueve al cambiar de pantalla. */
+@media (min-width: 900px) {
+  .grip-zone { padding-top: 0; }
+  .sheet-head { min-height: 64px; padding: 8px 12px 8px 10px; align-items: center; }
+  .sheet-head .brand { padding: 0; }
+  body[data-view="menu"] .sheet-head .brand { visibility: visible; }
+  body[data-view="menu"] .brand-home { display: none !important; }
+  .brand-home, body[data-view="menu"] .brand-home { transition: none !important; transform: none !important; }
+  .brand-home { top: 12px; left: 12px; width: 420px; height: 66px; padding: 0 12px 0 10px; border: 2px solid var(--frame); border-bottom: 1px solid var(--rule);
+    border-radius: 8px 8px 0 0; background: var(--panel); }
+  #sheet { top: 78px !important; border-top: 0; border-radius: 0 0 8px 8px; }
+  body[data-view="menu"] #sheet { top: 12px !important; border-top: 2px solid var(--frame); border-radius: 8px; }
+}
