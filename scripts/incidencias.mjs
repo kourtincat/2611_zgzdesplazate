@@ -41,6 +41,11 @@ function check() {
         for (const w of v.via || []) if (!(Array.isArray(w) && w.length === 2) && !(w && typeof w === "object" && w.line) && !net.stops[String(w)]) errs.push(`${at} L${l} → ${h}: via ${w} no es una parada ni [lon, lat]`);
         if ((v.via?.length || (v.from != null && v.to != null)) && !(v.path?.length > 1)) errs.push(`${at} L${l} → ${h}: falta path (ejecuta --route)`);
       }
+      for (const [h, list] of Object.entries(d.provisional || {})) for (const s of list) {
+        if (typeof s === "string") continue;
+        const p = s?.p, ok = s?.stop != null ? !!net.stops[String(s.stop)] : Array.isArray(p) && p.length === 2 && Math.abs(p[0] + 0.89) < 0.3 && Math.abs(p[1] - 41.65) < 0.3;
+        if (!ok) errs.push(`${at} L${l} → ${h}: parada provisional mal situada (${JSON.stringify(s)}): usa { name, p: [lon, lat] } o { name, stop: "id" }`);
+      }
       for (const [h, ids] of Object.entries(d.suppressed || {})) {
         const dir = heads.get(h); if (!dir) continue;
         for (const id of ids) if (!dir.stops.includes(String(id))) errs.push(`${at} L${l} → ${h}: la parada ${id} no está en ese sentido`);

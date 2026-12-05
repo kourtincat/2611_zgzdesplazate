@@ -77,6 +77,12 @@ export async function createMap(container, bounds) {
   map.addLayer({ id: "alt-line", type: "line", source: "alt", layout: round, filter: ["==", ["get", "kind"], "detour"], paint: { "line-color": ["get", "color"], "line-width": 8 } });
   map.addLayer({ id: "alt-dash", type: "line", source: "alt", layout: { "line-cap": "butt", "line-join": "round" }, filter: ["==", ["get", "kind"], "detour"],
     paint: { "line-color": "#fff", "line-width": 1.5, "line-opacity": 0.8, "line-dasharray": [2, 3] } });
+  // Paradas provisionales del desvío: amarillo «obra temporal», para distinguirlas de las paradas de siempre (blancas).
+  map.addLayer({ id: "alt-prov", type: "circle", source: "alt", filter: ["==", ["get", "kind"], "prov"],
+    paint: { "circle-radius": 6, "circle-color": BUS_YELLOW, "circle-stroke-color": "#000", "circle-stroke-width": 2.5, "circle-pitch-alignment": "map" } });
+  map.addLayer({ id: "alt-prov-label", type: "symbol", source: "alt", minzoom: 13.5, filter: ["all", ["==", ["get", "kind"], "prov"], ["has", "name"]],
+    layout: { "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, 1.3], "text-anchor": "top", "text-max-width": 9 },
+    paint: { "text-color": BUS_YELLOW, "text-halo-color": "#000", "text-halo-width": 1.5 } });
   map.addLayer({ id: "plan-walk", type: "line", source: "plan", filter: ["==", ["get", "kind"], "walk"], layout: round,
     paint: { "line-color": "#fff", "line-width": 3, "line-dasharray": [0.5, 2] } });
   map.addLayer({ id: "plan-casing", type: "line", source: "plan", filter: ["==", ["get", "kind"], "ride"], layout: round, paint: { "line-color": "#000", "line-width": 12 } });
@@ -142,7 +148,7 @@ export async function createMap(container, bounds) {
 
 // Tema claro: se cambian en caliente los colores del mapa base (y de lo propio que dependa del fondo);
 // el oscuro restaura los valores originales, guardados la primera vez.
-const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi", "bizi-labels", "places", "place-labels", "sel-glow", "sel-casing", "sel-line", "alt-gone", "alt-gone-dash", "alt-casing", "alt-line", "alt-dash", "plan-walk", "plan-casing", "plan-ride", "trip-line", "arrows",
+const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi", "bizi-labels", "places", "place-labels", "sel-glow", "sel-casing", "sel-line", "alt-gone", "alt-gone-dash", "alt-casing", "alt-line", "alt-dash", "alt-prov", "alt-prov-label","plan-walk", "plan-casing", "plan-ride", "trip-line", "arrows",
   "stops", "stop-labels", "stop-marks", "postes-glow", "postes", "poste-labels", "buses-glow", "buses", "bus-labels"]);
 let darkPaint = null;
 function lightPaint(l) {
@@ -217,7 +223,8 @@ export function altColors(color, light = false) {
   };
 }
 // alts: [{ along0, along1 (tramo suprimido del sentido activo), path?: [[lon, lat]] (desvío, sólo en el mapa real) }]
-export function setAlt(map, route, geom, alts = [], { light = false, real = true } = {}) {
+// alts: [{ along0, along1, path }]; provs: [{ p: [lon, lat], name? }] (paradas provisionales, sólo en el mapa real).
+export function setAlt(map, route, geom, alts = [], { light = false, real = true, provs = [] } = {}) {
   const c = altColors(route?.color, light), feats = [];
   for (const a of alts) {
     if (a.along1 > a.along0) {
@@ -228,6 +235,7 @@ export function setAlt(map, route, geom, alts = [], { light = false, real = true
     }
     if (real && a.path?.length > 1) feats.push(line(a.path, { kind: "detour", color: c.detour }));
   }
+  if (real) for (const s of provs) feats.push(point(s.p, s.name ? { kind: "prov", name: s.name } : { kind: "prov" }));
   setData(map, "alt", fc(feats));
 }
 

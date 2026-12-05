@@ -130,15 +130,22 @@ export default {
   },
   // En el mapa: tramo suprimido en gris y desvío en un tono hermano del color de la línea (sólo desvíos en vigor).
   paintAlt() {
-    const d = this.dir(), now = Date.now(), alts = [];
+    const d = this.dir(), now = Date.now(), alts = [], provs = [];
     for (const x of this.alerts || []) {
-      const g = x.digest, v = g?.detour?.[d.headsign];
-      if (!v || g.from > now) continue;
+      const g = x.digest;
+      if (!g || g.from > now) continue;
+      // Paradas provisionales situadas: { name, p: [lon, lat] } o { name, stop: id de una parada que ya existe }.
+      for (const s of g.provisional?.[d.headsign] || []) {
+        const p = s?.p || app.net.stops[String(s?.stop)]?.p;
+        if (p) provs.push({ p, name: s.name });
+      }
+      const v = g.detour?.[d.headsign];
+      if (!v) continue;
       const i = v.from == null ? 0 : d.stops.indexOf(String(v.from)), k = v.to == null ? d.stops.length - 1 : d.stops.indexOf(String(v.to));
       if (i < 0 || k <= i) continue;
       alts.push({ along0: d.along[i], along1: d.along[k], path: v.path });
     }
-    setAlt(app.map, this.route, this.geom(), alts, { light: document.documentElement.dataset.theme === "light", real: !app.flat });
+    setAlt(app.map, this.route, this.geom(), alts, { light: document.documentElement.dataset.theme === "light", real: !app.flat, provs });
   },
   paintAlerts() {
     const box = $("alerts"), items = this.alerts;
@@ -162,7 +169,7 @@ export default {
         <span class="meta">${when}${end ? ` · hasta el ${day(end)}` : " · hasta nuevo aviso"}</span>
         ${g.dirs?.[h] ? `<p class="al-dir"><span class="label">Hacia ${esc(h)}</span>${esc(g.dirs[h])}</p>` : ""}
         ${cut.length ? `<p class="al-stops"><span class="label">${soon ? "Se quedarán sin servicio" : "Sin servicio"}</span>${cut.map((id) => esc(net.stops[id]?.name || id)).join(" · ")}</p>` : ""}
-        ${prov.length ? `<p class="al-stops"><span class="label">Paradas provisionales</span>${prov.map(esc).join(" · ")}</p>` : ""}
+        ${prov.length ? `<p class="al-stops"><span class="label">Paradas provisionales</span>${prov.map((s) => esc(typeof s === "string" ? s : s.name || "")).filter(Boolean).join(" · ")}</p>` : ""}
         <details class="al-full"><summary>Aviso original de Avanza</summary>${full}</details></div>`;
     }).join("");
     const head = mineCut ? "Tu parada no tiene servicio por un desvío" : live ? (items.length === 1 ? "Desvío en vigor" : `${items.length} avisos · desvío en vigor`)

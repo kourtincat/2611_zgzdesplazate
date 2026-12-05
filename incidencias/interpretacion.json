@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
-  "updated": "2026-12-05T22:30:00+01:00",
+  "updated": "2026-12-06T00:14:06+01:00",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -24,13 +24,28 @@
           },
           "provisional": {
             "Miralbueno": [
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ],
             "Barrio Jesús": [
-              "Constitución / Patio de la Infanta",
-              "Paseo La Mina / Centro de Mayores"
+              {
+                "name": "Constitución / Patio de la Infanta",
+                "stop": "17874"
+              },
+              {
+                "name": "Paseo La Mina / Centro de Mayores",
+                "stop": "18933"
+              }
             ]
           },
           "detour": {
@@ -1678,13 +1693,28 @@
           },
           "provisional": {
             "Bombarda": [
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ],
             "Las Fuentes": [
-              "Constitución / Patio de la Infanta",
-              "Paseo La Mina / Centro de Mayores"
+              {
+                "name": "Constitución / Patio de la Infanta",
+                "stop": "17874"
+              },
+              {
+                "name": "Paseo La Mina / Centro de Mayores",
+                "stop": "18933"
+              }
             ]
           },
           "detour": {
@@ -3346,7 +3376,10 @@
           },
           "provisional": {
             "Coso": [
-              "Echegaray y Caballero 112",
+              {
+                "name": "Echegaray y Caballero 112",
+                "stop": "17325"
+              },
               "Echegaray y Caballero 152"
             ],
             "Peñaflor": [
@@ -3379,7 +3412,10 @@
           },
           "provisional": {
             "Camino Las Torres": [
-              "Echegaray y Caballero 112"
+              {
+                "name": "Echegaray y Caballero 112",
+                "stop": "17325"
+              }
             ]
           },
           "detour": {
@@ -4014,16 +4050,40 @@
           "provisional": {
             "Bombarda": [
               "San Vicente de Paúl 23",
-              "San Vicente de Paúl 3",
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "San Vicente de Paúl 3",
+                "stop": "17458"
+              },
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ],
             "Santa Isabel": [
-              "Constitución / Patio de la Infanta",
-              "Paseo La Mina / Centro de Mayores",
-              "Asalto / Trovador",
-              "Echegaray y Caballero / Puente del Pilar"
+              {
+                "name": "Constitución / Patio de la Infanta",
+                "stop": "17874"
+              },
+              {
+                "name": "Paseo La Mina / Centro de Mayores",
+                "stop": "18933"
+              },
+              {
+                "name": "Asalto / Trovador",
+                "stop": "17928"
+              },
+              {
+                "name": "Echegaray y Caballero / Puente del Pilar",
+                "stop": "17331"
+              }
             ]
           },
           "detour": {
@@ -6262,16 +6322,40 @@
           "provisional": {
             "Seminario": [
               "San Vicente de Paúl 23",
-              "San Vicente de Paúl 3",
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "San Vicente de Paúl 3",
+                "stop": "17458"
+              },
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ],
             "Parque Goya": [
-              "Constitución / Patio de la Infanta",
-              "Paseo La Mina / Centro de Mayores",
-              "Asalto / Trovador",
-              "Echegaray y Caballero / Puente del Pilar"
+              {
+                "name": "Constitución / Patio de la Infanta",
+                "stop": "17874"
+              },
+              {
+                "name": "Paseo La Mina / Centro de Mayores",
+                "stop": "18933"
+              },
+              {
+                "name": "Asalto / Trovador",
+                "stop": "17928"
+              },
+              {
+                "name": "Echegaray y Caballero / Puente del Pilar",
+                "stop": "17331"
+              }
             ]
           },
           "detour": {
@@ -9023,13 +9107,28 @@
           },
           "provisional": {
             "Valdefierro": [
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ],
             "Bajo Aragón": [
-              "Constitución / Patio de la Infanta",
-              "Paseo La Mina / Centro de Mayores"
+              {
+                "name": "Constitución / Patio de la Infanta",
+                "stop": "17874"
+              },
+              {
+                "name": "Paseo La Mina / Centro de Mayores",
+                "stop": "18933"
+              }
             ]
           },
           "detour": {
@@ -10563,7 +10662,10 @@
           },
           "provisional": {
             "Pinares De Venecia": [
-              "Echegaray y Caballero 112"
+              {
+                "name": "Echegaray y Caballero 112",
+                "stop": "17325"
+              }
             ]
           },
           "detour": {
@@ -11216,9 +11318,18 @@
           },
           "provisional": {
             "Plaza Aragon": [
-              "Paseo La Mina 15",
-              "Constitución 33",
-              "Constitución 11"
+              {
+                "name": "Paseo La Mina 15",
+                "stop": "17893"
+              },
+              {
+                "name": "Constitución 33",
+                "stop": "17305"
+              },
+              {
+                "name": "Constitución 11",
+                "stop": "17303"
+              }
             ]
           },
           "detour": {
@@ -12757,7 +12868,13 @@
           },
           "provisional": {
             "Picarral": [
-              "San Juan de la Peña / Mas de las Matas"
+              {
+                "name": "San Juan de la Peña / Mas de las Matas",
+                "p": [
+                  -0.87154,
+                  41.66497
+                ]
+              }
             ]
           },
           "detour": {
