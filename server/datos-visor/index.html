@@ -50,6 +50,51 @@
   .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .links a:not(.go) { font-weight: 700; font-size: 14px; text-decoration: none; padding: 10px 12px; border: 2px solid var(--frame); border-radius: 6px; }
   .links a:not(.go):hover { border-color: var(--ink); }
+  /* Gráficos: barras horizontales */
+  :root { --early: #4c8dff; --late: #e8453c; --ontime: #50545c; --barra: #9aa0aa; --track: #1b1c20; }
+  @media (prefers-color-scheme: light) { :root { --early: #2f6fdb; --late: #d0342c; --ontime: #c9ccd2; --barra: #5a5f68; --track: #eceef1; } }
+  h2 { font-size: 20px; letter-spacing: -.3px; margin: 14px 0 2px; }
+  .about { font-size: 14px; }
+  .ghost { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 2px solid var(--frame); border-radius: 6px; padding: 8px 12px; cursor: pointer; }
+  .ghost[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--mute); margin: 0 0 10px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 6px; }
+  .chart { border: 2px solid var(--frame); border-radius: 8px; background: var(--card); padding: 8px 14px; }
+  .chart:empty { display: none; }
+  .sec { font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--mute); font-weight: 700; margin: 14px 0 4px; }
+  .sec:first-child { margin-top: 6px; }
+  .r { display: grid; grid-template-columns: minmax(64px, 220px) 1fr minmax(110px, auto); align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+  .r:last-child { border-bottom: 0; }
+  .chart.lineas .r, .chart.frecuencias > .r { grid-template-columns: 56px 1fr minmax(110px, auto); }
+  .r.click { cursor: pointer; } .r.click:hover .lb { text-decoration: underline; }
+  .r.thin { opacity: .55; }
+  .lb { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .badge { display: inline-block; min-width: 34px; text-align: center; font-weight: 900; padding: 2px 6px; border: 2px solid var(--ink); border-radius: 6px; margin-right: 8px; }
+  .val { font-size: 13px; color: var(--mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .val > span { display: none; } .val b { color: var(--ink); font-size: 14px; }
+  .bar { display: flex; height: 16px; gap: 2px; }
+  .bar span { height: 100%; border-radius: 0; }
+  .bar span:first-child { border-radius: 4px 0 0 4px; } .bar span:last-child { border-radius: 0 4px 4px 0; } .bar span:only-child { border-radius: 4px; }
+  .one { height: 12px; background: var(--track); border-radius: 4px; }
+  .one span { display: block; height: 100%; background: var(--barra); border-radius: 0 4px 4px 0; }
+  .sub { grid-column: 1 / -1; padding: 4px 0 10px 12px; border-left: 2px solid var(--frame); }
+  .sub .r { grid-template-columns: 70px 1fr 90px; padding: 3px 0; border: 0; }
+  .hero { display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0 4px; }
+  .hero div { border: 2px solid var(--frame); border-radius: 8px; padding: 10px 16px; }
+  .hero b { display: block; font-size: 34px; font-weight: 900; letter-spacing: -1px; line-height: 1.1; }
+  .hero span { color: var(--mute); font-size: 13px; }
+  .inc { padding: 10px 0; border-bottom: 1px solid var(--rule); } .inc:last-child { border-bottom: 0; }
+  .inc .d { color: var(--mute); font-size: 13px; } .inc a { font-weight: 700; }
+  .inc .ls { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px; } .inc .ls .badge { margin: 0; font-size: 12px; min-width: 28px; }
+  .note { color: var(--mute); font-size: 13px; margin: 8px 0 2px; }
+  .tip { position: fixed; z-index: 9; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 13px; padding: 6px 9px; border-radius: 6px; max-width: 280px; }
+  .empty { padding: 28px; text-align: center; color: var(--mute); }
+  @media (max-width: 600px) {
+    .r { grid-template-columns: 1fr; gap: 4px; } .val { text-align: left; } .val br { display: none; } .val > span { display: inline; }
+    .chart.lineas .r, .chart.frecuencias > .r { grid-template-columns: 48px 1fr; column-gap: 10px; row-gap: 2px; }
+    .chart.lineas .r .val, .chart.frecuencias > .r .val { grid-column: 2; }
+    .sub .r { grid-template-columns: 48px 1fr 56px; }
+  }
 </style>
 </head>
 <body>
@@ -63,32 +108,46 @@ Todo agregado y anónimo: sin cuentas, cookies ni datos personales. Se actualiza
   <nav class="tabs" id="tabs"></nav>
   <div class="tools">
     <select id="periodo" aria-label="Periodo"></select>
-    <input id="q" type="search" placeholder="Filtrar (línea, poste, nombre…)" aria-label="Filtrar">
+    <input id="q" type="search" placeholder="Buscar línea o parada…" aria-label="Buscar">
+    <button id="vista" class="ghost" type="button" aria-pressed="false">Ver tabla</button>
     <a id="csv" class="meta" href="#">Descargar CSV</a>
-    <span id="count" class="meta"></span>
   </div>
+  <h2 id="titulo"></h2>
   <p class="about" id="about"></p>
-  <div class="wrap"><table id="t"><thead></thead><tbody></tbody></table></div>
+  <div id="legend" class="legend"></div>
+  <div id="chart" class="chart"></div>
+  <div class="wrap" id="tabla" hidden><table id="t"><thead></thead><tbody></tbody></table></div>
+  <p id="count" class="meta"></p>
 </main>
+<div id="tip" class="tip" hidden></div>
 <footer>
   Datos medidos por el servidor de <a href="https://desplazate.kourtin.com">ZGZ Desplázate</a> a partir de los tiempos públicos de Avanza Zaragoza y del uso anónimo de la app.
   Proyecto no oficial, sin relación con Avanza ni con el Ayuntamiento. · GitHub: <a href="https://github.com/kourtincat/2611_zgzdesplazate-data">datos y licencia</a> · <a href="https://github.com/kourtincat/2611_zgzdesplazate">código de la app</a> · <i>by</i> <a class="kourtin" href="https://kourtin.com">kourtin<span>.</span></a>
 </footer>
 <script>
 const SETS = {
-  lineas: { label: "Puntualidad por línea", file: "puntualidad_lineas.csv", daily: null, sort: ["muestras", -1],
-    about: "Error = minutos reales − minutos que anunciaba Avanza (positivo: llegó más tarde). «A tiempo» = ±2 min." },
-  postes: { label: "Puntualidad por poste", file: "puntualidad_postes.csv", daily: "puntualidad.csv", sort: ["muestras", -1],
-    about: "Por línea, poste y cuántos minutos anunciaba Avanza (los anuncios lejanos fallan más)." },
-  frecuencias: { label: "Frecuencias", file: "frecuencias.csv", daily: "frecuencias.csv", sort: ["linea", 1],
-    about: "Minutos reales entre buses consecutivos de la misma línea, por tipo de día y hora." },
-  uso: { label: "Uso de la app", file: "uso.csv", daily: "uso.csv", sort: ["veces", -1],
-    about: "Visitas, postes y líneas más consultados, subidas («He subido») y bajadas más comunes. Sólo totales." },
-  incidencias: { label: "Incidencias", file: "incidencias.csv", daily: null, sort: ["publicada", -1],
-    about: "Alteraciones del servicio publicadas por Avanza (cortes, desvíos, paradas suprimidas)." },
+  lineas: { label: "Puntualidad por línea", file: "puntualidad_lineas.csv", daily: null,
+    title: "¿Llega el bus cuando dice el panel?",
+    about: "Para cada línea, qué parte de las veces el bus llegó a la hora que anunciaba Avanza (±2 min), antes o más tarde. Ordenadas de más a menos puntual." },
+  postes: { label: "Puntualidad por parada", file: "puntualidad_postes.csv", daily: "puntualidad.csv",
+    title: "¿Dónde y cuándo falla más el aviso?",
+    about: "Arriba, según cuántos minutos anunciaba el panel: los avisos lejanos fallan más. Abajo, las paradas con más medidas." },
+  frecuencias: { label: "Frecuencias", file: "frecuencias.csv", daily: "frecuencias.csv",
+    title: "¿Cada cuánto pasa de verdad?",
+    about: "Minutos reales entre un bus y el siguiente de la misma línea. Barra más corta = pasa más a menudo. Pulsa una línea para verlo hora a hora." },
+  uso: { label: "Uso de la app", file: "uso.csv", daily: "uso.csv",
+    title: "¿Qué se consulta en la app?",
+    about: "Totales anónimos: visitas, líneas y paradas más consultadas, y dónde se sube y se baja la gente que usa «He subido»." },
+  incidencias: { label: "Incidencias", file: "incidencias.csv", daily: null,
+    title: "Alteraciones del servicio",
+    about: "Cortes, desvíos y paradas suprimidas publicados por Avanza." },
 };
-let cur = "lineas", rows = [], head = [], sortBy = null, sortDir = -1, idx = null;
+const MIN_N = 20; // menos medidas que esto: se muestra atenuado
+let cur = "lineas", rows = [], head = [], idx = null, table = false, sortBy = null, sortDir = -1, open = new Set();
 const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[<>&"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+const num = (v) => (v === "" || v == null ? NaN : +v);
+const fmt = (v, d = 1) => (Number.isFinite(v) ? (+v.toFixed(d)).toLocaleString("es-ES") : "–");
 function parseCSV(text) {
   const out = []; let row = [], cell = "", q = false;
   for (let i = 0; i < text.length; i++) {
@@ -99,45 +158,146 @@ function parseCSV(text) {
   if (cell || row.length) { row.push(cell); out.push(row); }
   return out;
 }
-const isNum = (v) => v !== "" && !isNaN(+v);
 function src() {
   const s = SETS[cur], per = $("periodo").value;
   return per === "resumen" || !s.daily ? `resumen/${s.file}` : `dias/${per}/${s.daily}`;
 }
 async function load() {
-  const url = src(); $("csv").href = url; $("about").textContent = SETS[cur].about;
-  $("periodo").disabled = !SETS[cur].daily;
+  const s = SETS[cur], url = src();
+  $("csv").href = url; $("titulo").textContent = s.title; $("about").textContent = s.about;
+  $("periodo").disabled = !s.daily;
   try {
     const r = await fetch(url, { cache: "no-cache" }); if (!r.ok) throw 0;
-    const all = parseCSV(await r.text()); head = all.shift() || []; rows = all.filter((x) => x.length === head.length);
+    const all = parseCSV(await r.text()); head = all.shift() || [];
+    rows = all.filter((x) => x.length === head.length).map((x) => Object.fromEntries(head.map((h, i) => [h, x[i]])));
   } catch { head = []; rows = []; }
-  [sortBy, sortDir] = SETS[cur].sort; draw();
+  sortBy = null; open = new Set(); draw();
 }
-function draw() {
-  const f = $("q").value.trim().toLowerCase(), t = $("t");
-  if (!head.length) { t.tHead.innerHTML = ""; t.tBodies[0].innerHTML = `<tr><td class="empty">Aún no hay datos para este periodo.</td></tr>`; $("count").textContent = ""; return; }
+
+// ---------- piezas ----------
+const tipAttr = (t) => `data-tip="${esc(t)}"`;
+const badge = (l) => `<span class="badge">${esc(l)}</span>`;
+function stack(ok, late, n) { // antes · a tiempo · tarde, en % del total
+  const early = Math.max(0, 100 - ok - late), seg = (v, c, t) => (v > 0 ? `<span style="width:${v}%;background:var(${c})" ${tipAttr(`${t}: ${Math.round(v)} % de ${n} medidas`)}></span>` : "");
+  return `<div class="bar">${seg(early, "--early", "Antes de lo anunciado")}${seg(ok, "--ontime", "A tiempo (±2 min)")}${seg(late, "--late", "Más tarde de lo anunciado")}</div>`;
+}
+const one = (v, max, tip) => `<div class="one" ${tipAttr(tip)}><span style="width:${Math.max(2, (v / max) * 100)}%"></span></div>`;
+const row = (label, bar, val, cls = "", attrs = "") => `<div class="r ${cls}" ${attrs}><div class="lb" title="${esc(label.replace(/<[^>]+>/g, ""))}">${label}</div>${bar}<div class="val">${val}</div></div>`;
+const LEG_PUNT = `<span><i style="background:var(--early)"></i>Antes de lo anunciado</span><span><i style="background:var(--ontime)"></i>A tiempo (±2 min)</span><span><i style="background:var(--late)"></i>Más tarde</span>`;
+function suele(m) {
+  if (!Number.isFinite(m)) return "";
+  if (Math.abs(m) < 0.5) return "suele llegar a su hora";
+  return m > 0 ? `suele llegar ${fmt(m)} min tarde` : `suele llegar ${fmt(-m)} min antes`;
+}
+// combina filas con medidas: % ponderados por número de medidas
+function merge(list, key) {
+  const g = new Map();
+  for (const r of list) {
+    const k = key(r), n = num(r.muestras); if (!n) continue;
+    const a = g.get(k) || g.set(k, { r, n: 0, ok: 0, late: 0, med: 0 }).get(k);
+    a.n += n; a.ok += n * num(r.pct_a_tiempo_2min); a.late += n * num(r.pct_mas_tarde); a.med += n * (num(r.error_mediano_min) || 0);
+  }
+  return [...g.values()].map((a) => ({ ...a, ok: a.ok / a.n, late: a.late / a.n, med: a.med / a.n }));
+}
+const matches = (txt) => { const f = $("q").value.trim().toLowerCase(); return !f || txt.toLowerCase().includes(f); };
+
+// ---------- un gráfico por pestaña ----------
+const CHARTS = {
+  lineas() {
+    $("legend").innerHTML = LEG_PUNT;
+    const list = rows.filter((r) => matches(`línea ${r.linea}`)).map((r) => ({ l: r.linea, n: num(r.muestras), ok: num(r.pct_a_tiempo_2min), late: num(r.pct_mas_tarde), med: num(r.error_mediano_min) }))
+      .sort((a, b) => (b.n >= MIN_N) - (a.n >= MIN_N) || b.ok - a.ok || b.n - a.n);
+    const few = list.filter((x) => x.n < MIN_N).length;
+    return list.map((x) => row(`${badge(x.l)}`, stack(x.ok, x.late, x.n), `<b>${Math.round(x.ok)} %</b> a tiempo<br><span> · </span>${suele(x.med)}`, x.n < MIN_N ? "thin" : "")).join("")
+      + (few ? `<p class="note">Atenuadas: líneas con menos de ${MIN_N} medidas, todavía poco fiables.</p>` : "");
+  },
+  postes() {
+    $("legend").innerHTML = LEG_PUNT;
+    const ORDER = ["0-2", "3-5", "6-10", "11-20", "21+"];
+    const tr = merge(rows, (r) => r.tramo_anunciado_min).sort((a, b) => ORDER.indexOf(a.r.tramo_anunciado_min) - ORDER.indexOf(b.r.tramo_anunciado_min));
+    let h = `<div class="sec">Según lo que anunciaba el panel</div>` + tr.map((x) => row(`Anunciaba ${x.r.tramo_anunciado_min} min`, stack(x.ok, x.late, x.n), `<b>${Math.round(x.ok)} %</b> a tiempo<br><span> · </span>${x.n} medidas`)).join("");
+    const ps = merge(rows, (r) => `${r.linea}|${r.poste}`).filter((x) => matches(`línea ${x.r.linea} ${x.r.poste} ${x.r.nombre}`)).sort((a, b) => b.n - a.n);
+    const top = ps.slice(0, 40);
+    h += `<div class="sec">Paradas con más medidas${ps.length > top.length ? ` (${top.length} de ${ps.length}; busca para ver otras)` : ""}</div>`;
+    h += top.map((x) => row(`${badge(x.r.linea)}${esc(x.r.nombre || "Poste " + x.r.poste)}`, stack(x.ok, x.late, x.n), `<b>${Math.round(x.ok)} %</b> a tiempo<br><span> · </span>${x.n} medidas`, x.n < MIN_N ? "thin" : "")).join("");
+    return h;
+  },
+  frecuencias() {
+    $("legend").innerHTML = "";
+    const g = new Map();
+    for (const r of rows) { const n = num(r.intervalos), m = num(r.intervalo_mediano_min); if (!n || !Number.isFinite(m)) continue; const a = g.get(r.linea) || g.set(r.linea, { l: r.linea, n: 0, s: 0, horas: [] }).get(r.linea); a.n += n; a.s += n * m; a.horas.push(r); }
+    const list = [...g.values()].map((a) => ({ ...a, m: a.s / a.n })).filter((x) => matches(`línea ${x.l}`)).sort((a, b) => a.m - b.m);
+    const max = Math.max(1, ...list.map((x) => x.m));
+    return list.map((x) => {
+      const isOpen = open.has(x.l) || (list.length === 1);
+      let h = row(`${badge(x.l)}`, one(x.m, max, `Línea ${x.l}: cada ~${fmt(x.m)} min (${x.n} intervalos medidos)`), `cada <b>~${fmt(x.m, 0)} min</b>`, "click" + (x.n < MIN_N ? " thin" : ""), `data-open="${esc(x.l)}" role="button" tabindex="0" aria-expanded="${isOpen}"`);
+      if (isOpen) {
+        const hm = Math.max(1, ...x.horas.map((r) => num(r.intervalo_mediano_min)));
+        const tipos = [...new Set(x.horas.map((r) => r.tipo_dia))];
+        h += `<div class="sub">` + tipos.map((t) => (tipos.length > 1 ? `<div class="sec">${esc(t)}</div>` : "") + x.horas.filter((r) => r.tipo_dia === t).sort((a, b) => a.hora - b.hora)
+          .map((r) => row(`${String(r.hora).padStart(2, "0")}:00`, one(num(r.intervalo_mediano_min), hm, `${t}, ${r.hora}:00 – ${r.hora}:59 · normalmente entre ${fmt(num(r.p25_min))} y ${fmt(num(r.p75_min))} min`), `<b>${fmt(num(r.intervalo_mediano_min), 0)} min</b>`)).join("")).join("") + `</div>`;
+      }
+      return h;
+    }).join("");
+  },
+  uso() {
+    $("legend").innerHTML = "";
+    const vis = rows.find((r) => r.tipo === "visitas");
+    const block = (tipo, titulo, label) => {
+      const l = rows.filter((r) => r.tipo === tipo).filter((r) => matches(`línea ${r.linea} ${r.poste} ${r.nombre}`)).slice(0, 10);
+      if (!l.length) return "";
+      const max = Math.max(1, ...l.map((r) => num(r.veces)));
+      return `<div class="sec">${titulo}</div>` + l.map((r) => row(label(r), one(num(r.veces), max, `${num(r.veces)} veces`), `<b>${num(r.veces)}</b> veces`)).join("");
+    };
+    const stop = (r) => `${r.linea ? badge(r.linea) : ""}${esc(r.nombre || "Poste " + r.poste)}`;
+    const h = block("linea", "Líneas más consultadas", (r) => badge(r.linea)) + block("poste_consultado", "Paradas más consultadas", stop) + block("subida", "Dónde se sube más gente", stop) + block("bajada", "Dónde se baja más gente", stop);
+    return (vis ? `<div class="hero"><div><b>${num(vis.veces).toLocaleString("es-ES")}</b><span>visitas a la app</span></div></div>` : "") + h;
+  },
+  incidencias() {
+    $("legend").innerHTML = "";
+    return rows.filter((r) => matches(`${r.titulo} ${r.lineas}`)).sort((a, b) => b.publicada.localeCompare(a.publicada)).map((r) =>
+      `<div class="inc"><div class="d">${esc(r.publicada)}${r.hasta ? ` → ${esc(r.hasta)}` : ""}</div>${r.url ? `<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.titulo)} ↗</a>` : `<b>${esc(r.titulo)}</b>`}${r.lineas ? `<div class="ls">${r.lineas.split(/\s+/).filter(Boolean).map(badge).join("")}</div>` : ""}</div>`).join("");
+  },
+};
+
+// ---------- tabla (vista alternativa, con todos los datos) ----------
+function drawTable() {
+  const t = $("t"), f = $("q").value.trim().toLowerCase();
+  let list = rows.map((r) => head.map((h) => r[h]));
+  if (f) list = list.filter((r) => r.join(" ").toLowerCase().includes(f));
   const si = head.indexOf(sortBy);
-  let list = f ? rows.filter((r) => r.join(" ").toLowerCase().includes(f)) : rows.slice();
-  if (si >= 0) list.sort((a, b) => (isNum(a[si]) && isNum(b[si]) ? a[si] - b[si] : String(a[si]).localeCompare(String(b[si]), "es", { numeric: true })) * sortDir);
-  const numCols = head.map((_, i) => rows.some((r) => isNum(r[i])) && rows.every((r) => r[i] === "" || isNum(r[i])));
-  const barCol = head.indexOf("veces") >= 0 ? head.indexOf("veces") : head.indexOf("muestras");
-  const max = barCol >= 0 ? Math.max(1, ...list.map((r) => +r[barCol] || 0)) : 1;
+  if (si >= 0) list.sort((a, b) => (Number.isFinite(num(a[si])) && Number.isFinite(num(b[si])) ? a[si] - b[si] : String(a[si]).localeCompare(String(b[si]), "es", { numeric: true })) * sortDir);
   t.tHead.innerHTML = "<tr>" + head.map((h) => `<th data-h="${h}" class="${h === sortBy ? "sorted" : ""}">${h.replace(/_/g, " ")}${h === sortBy ? (sortDir > 0 ? " ▲" : " ▼") : ""}</th>`).join("") + "</tr>";
-  t.tBodies[0].innerHTML = list.slice(0, 2000).map((r) => "<tr>" + r.map((v, i) => {
-    const h = head[i]; let cls = numCols[i] ? "num" : "", extra = "";
-    if (h === "pct_a_tiempo_2min" && v !== "") cls += +v >= 70 ? " good" : +v < 50 ? " bad" : "";
-    if (i === barCol && v !== "") extra = `<span class="bar" style="width:${Math.round((+v / max) * 80)}px"></span>`;
-    if (h === "url" && v) return `<td><a href="${v.replace(/"/g, "")}" target="_blank" rel="noopener">aviso ↗</a></td>`;
-    return `<td class="${cls}">${String(v).replace(/[<&]/g, (c) => (c === "<" ? "&lt;" : "&amp;"))}${extra}</td>`;
-  }).join("") + "</tr>").join("");
+  t.tBodies[0].innerHTML = list.slice(0, 2000).map((r) => "<tr>" + r.map((v) => `<td class="${Number.isFinite(num(v)) ? "num" : ""}">${esc(v)}</td>`).join("") + "</tr>").join("");
   $("count").textContent = `${list.length} filas`;
 }
+function draw() {
+  $("vista").setAttribute("aria-pressed", table); $("vista").textContent = table ? "Ver gráfico" : "Ver tabla";
+  $("tabla").hidden = !table; $("chart").hidden = table; $("legend").hidden = table;
+  if (!rows.length) { $("chart").hidden = false; $("tabla").hidden = true; $("legend").innerHTML = ""; $("chart").innerHTML = `<div class="empty">Aún no hay datos para este periodo.</div>`; $("count").textContent = ""; return; }
+  if (table) return drawTable();
+  $("chart").className = "chart " + cur;
+  const html = CHARTS[cur]();
+  $("chart").innerHTML = html || `<div class="empty">Nada coincide con la búsqueda.</div>`;
+  $("count").textContent = "";
+}
 $("t").addEventListener("click", (e) => { const th = e.target.closest("th"); if (!th) return; const h = th.dataset.h; sortDir = h === sortBy ? -sortDir : -1; sortBy = h; draw(); });
+$("chart").addEventListener("click", (e) => { const r = e.target.closest("[data-open]"); if (!r) return; const k = r.dataset.open; open.has(k) ? open.delete(k) : open.add(k); draw(); });
+$("chart").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.dataset.open) { e.preventDefault(); e.target.click(); } });
 $("q").addEventListener("input", draw);
+$("vista").addEventListener("click", () => { table = !table; draw(); });
 $("periodo").addEventListener("change", load);
 $("tabs").innerHTML = Object.entries(SETS).map(([k, s]) => `<button data-k="${k}">${s.label}</button>`).join("");
 $("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"); if (!b) return; cur = b.dataset.k; paintTabs(); load(); });
 const paintTabs = () => document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.k === cur));
+// tooltip
+document.addEventListener("mousemove", (e) => {
+  const el = e.target.closest?.("[data-tip]"), tip = $("tip");
+  if (!el) { tip.hidden = true; return; }
+  tip.textContent = el.dataset.tip; tip.hidden = false;
+  const x = Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8), y = e.clientY + 18 + tip.offsetHeight > innerHeight ? e.clientY - tip.offsetHeight - 10 : e.clientY + 18;
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+});
 (async () => {
   try { idx = await (await fetch("indice.json", { cache: "no-cache" })).json(); } catch { idx = { dias: [] }; }
   $("periodo").innerHTML = `<option value="resumen">Últimos ${idx.ventana_resumen_dias || 28} días</option>` + (idx.dias || []).map((d) => `<option value="${d}">${d}</option>`).join("");
