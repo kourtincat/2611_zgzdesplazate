@@ -12,6 +12,7 @@ import { trip, startGps, checkIn, board, endRide, cancelCheckin } from "../trip.
 import { haversine } from "../geo.js";
 import { connChips } from "./explore.js";
 import { PLACES, DISTRICTS } from "../places.js";
+import { ic } from "../icons.js";
 import { lineTimes } from "./find.js";
 import { isFav, toggleFav } from "../saved.js";
 import { wait, isWaiting, startWait, stopWait, setAlert, boarded, retryPush, lastBoarded, undoBoarded, canUndo, finishBoarded, setBoardedDest } from "../wait.js";
@@ -55,12 +56,12 @@ export default {
       <div id="eta-card">
         <button class="jr-row jr-tap" data-locate="board" aria-label="Ver en el mapa dónde subes"><span class="tag" id="eta-label">DÓNDE SUBES</span>
           <span class="jr-main"><b id="stop-name">—</b><span id="stop-meta" class="meta"></span></span></button>
-        <div class="eta-big"><button class="fav-star" id="line-fav" aria-pressed="false" aria-label="Guardar en favoritos">☆</button>
+        <div class="eta-big"><button class="fav-star" id="line-fav" aria-pressed="false" aria-label="Guardar en favoritos">${ic("star")}</button>
           <span id="eta-value">—</span><span id="eta-sub" class="meta"></span></div>
       </div>
       <div id="trip-sum" class="trip-sum" hidden></div>
       <div id="to-search" class="to-search" hidden>
-        <div class="search"><span class="search-ico" aria-hidden="true">⌕</span>
+        <div class="search"><span class="search-ico" aria-hidden="true">${ic("search", 20)}</span>
           <input id="to-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="¿A dónde vas? Calle, lugar o parada" aria-label="Buscar a dónde vas"></div>
         <div id="to-res"></div></div>
       <div id="wait-box" class="wait-box"></div>
@@ -69,8 +70,8 @@ export default {
       <p id="signal-note" class="note" hidden></p>
       </div>
       <div class="actions-row">
-        <button id="refresh-btn" class="pill cool stop-only" data-cool="10" ${r.live ? "" : "hidden"} aria-label="Actualizar tiempos del poste">↻ Poste</button>
-        <button id="scan-btn" class="pill cool" data-cool="30" ${r.live ? "" : "hidden"} aria-label="Actualizar dónde van los buses de la línea">↻ Línea</button>
+        <button id="refresh-btn" class="pill cool stop-only" data-cool="10" ${r.live ? "" : "hidden"} aria-label="Actualizar tiempos del poste">${ic("refresh", 16)} Poste</button>
+        <button id="scan-btn" class="pill cool" data-cool="30" ${r.live ? "" : "hidden"} aria-label="Actualizar dónde van los buses de la línea">${ic("refresh", 16)} Línea</button>
         <span id="scan-meta" class="meta"></span>
       </div>
       <div id="extra" class="extra"></div>
@@ -111,7 +112,7 @@ export default {
       const res = await (await fetch(`/api/alerts?linea=${encodeURIComponent(r.short)}`)).json();
       if (app.view !== this || this.route !== r || !res.items?.length) return;
       const day = (t) => new Date(t).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-      box.innerHTML = `<details class="alerts"><summary><span class="al-ico" aria-hidden="true">⚠</span><b>${res.items.length === 1 ? "Alteración del servicio" : `${res.items.length} alteraciones del servicio`}</b><span class="meta">según Avanza</span></summary>
+      box.innerHTML = `<details class="alerts"><summary><span class="al-ico" aria-hidden="true">${ic("alert", 20)}</span><b>${res.items.length === 1 ? "Alteración del servicio" : `${res.items.length} alteraciones del servicio`}</b><span class="meta">según Avanza</span></summary>
         ${res.items.map((x) => `<div class="al-item"><b>${esc(x.title)}</b><span class="meta">Publicado el ${day(x.date)}${x.until ? ` · hasta el ${day(x.until)}` : ""}</span>
           <p>${esc(x.text)}</p><a href="${esc(x.url)}" target="_blank" rel="noopener">Ver el aviso y el mapa del desvío en Avanza ↗</a></div>`).join("")}</details>`;
       box.hidden = false;
@@ -121,11 +122,11 @@ export default {
   // Cabecera: siempre a la vista el nombre de la línea y el sentido elegido.
   renderTop() {
     const r = this.route;
-    topbar(`<button class="icon-btn" data-nav="back" aria-label="Volver">←</button>
+    topbar(`<button class="icon-btn" data-nav="back" aria-label="Volver">${ic("back")}</button>
       <div class="route-id">${badge(r, "lg")}
         <div class="route-dir"><span class="label">${r.tram ? "Tranvía" : "Línea " + esc(r.short)} · ${serviceMini(r)}</span>
           <span class="dir-text"><span class="dir-arrow">→</span> <b>${esc(this.dir().headsign)}</b></span></div></div>
-      <button class="icon-btn close-btn" data-nav="home" aria-label="Cerrar y volver al inicio">✕</button>`);
+      <button class="icon-btn close-btn" data-nav="home" aria-label="Cerrar y volver al inicio">${ic("close")}</button>`);
     for (const b of document.querySelectorAll(".dir-seg button")) { b.classList.toggle("on", +b.dataset.dir === this.dirIdx); b.disabled = !!trip.ride; }
   },
   // Cambio de sentido sin mover la cámara: la parada elegida pasa a la más cercana del otro sentido.
@@ -174,7 +175,7 @@ export default {
   paintFav() {
     const on = isFav(this.favItem()), b = $("line-fav");
     b.classList.toggle("on", on); b.setAttribute("aria-pressed", on);
-    b.textContent = on ? "★" : "☆";
+    b.innerHTML = ic("star");
     b.setAttribute("aria-label", on ? "Quitar de favoritos" : "Guardar en favoritos");
   },
   center() {

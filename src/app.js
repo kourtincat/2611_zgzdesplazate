@@ -4,6 +4,7 @@ import { setMarker, clearLayers, setNetwork, closePopup } from "./map.js";
 import { fmtClock } from "./prediction.js";
 import { serviceInfo, dayType, secOfDay } from "./network.js";
 import { addRecent } from "./saved.js";
+import { ic } from "./icons.js";
 import { PLACES, DISTRICTS } from "./places.js";
 
 export const $ = (id) => document.getElementById(id);
@@ -417,9 +418,9 @@ export function serviceChip(route) {
 
 // Cabecera del Localizador (va dentro del panel): ← título ☰
 export function topbar(html) { $("topbar").innerHTML = html; }
-export const simpleTop = (title, sub = "") => topbar(`<button class="icon-btn" data-nav="back" aria-label="Volver">←</button>
+export const simpleTop = (title, sub = "") => topbar(`<button class="icon-btn" data-nav="back" aria-label="Volver">${ic("back")}</button>
   <div class="top-title"><span class="label">${esc(sub)}</span><strong>${esc(title)}</strong></div>
-  <button class="icon-btn close-btn" data-nav="home" aria-label="Cerrar y volver al inicio">✕</button>`);
+  <button class="icon-btn close-btn" data-nav="home" aria-label="Cerrar y volver al inicio">${ic("close")}</button>`);
 
 export async function arrivals(code) {
   try { return await (await fetch(`/api/arrivals?poste=${code}`)).json(); } catch { return { ok: false, rows: [] }; }

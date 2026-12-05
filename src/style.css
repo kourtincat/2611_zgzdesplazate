@@ -749,3 +749,53 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .sheet-head .brand, .brand-home { gap: 10px; }
 .brand-home { height: 50px; padding: 0 16px 0 6px; border-radius: 25px; }
 @media (min-width: 900px) { .brand-home, body[data-view="menu"] .brand-home { height: 60px; padding: 0 16px 0 10px; } #sheet { top: 72px !important; } }
+
+/* =====================================================================================================
+   Estilo A «señalética»: plano, esquinas casi rectas, sin relieves ni translúcidos; el color es señal.
+   Iconos SVG de trazo grueso (src/icons.js); en los accesos del inicio, sobre cuadro de color.
+   ===================================================================================================== */
+.qchip, .icon-btn, .pill, .ghost-btn, .go-dest, .fchip, .place-chip, .fav-star, .star-line, .cta, .board, .opt-go,
+.row-actions button, .pop-actions button, .search-clear, .tabs, .tabs button { border-radius: 6px; box-shadow: none; }
+.fav-card, .rec-row, .res-item, .opt, .line-chip, .poste-card, .bizi-row, .od-chip, .alt-row, .to-box, .wait-on, .itinerary li,
+.bz-live, .bz-card, .extra-box, .extra-wall, .info details, .search input, .field input, .wait-bar, .row-actions, .stop-pop .maplibregl-popup-content,
+.banner, .note, .pick-hint, .bz-chip { border-radius: 8px; }
+.tag { border-radius: 3px; }
+.icon-btn, .pill, .fav-star, .star, .search-clear { display: inline-grid; place-items: center; }
+.pill { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.ic { display: block; flex: none; }
+.search-ico { display: flex; color: var(--mute); }
+.star svg, .fav-star svg { width: 22px; height: 22px; }
+.star.on svg, .fav-star.on svg { fill: currentColor; }
+.map-tools .pill { border-radius: 8px; box-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.map-tools .pill .ic { width: 22px; height: 22px; }
+#social-btn { border-radius: 8px; }
+/* Sentido de la línea: bloque con relleno sólido para el elegido, sin bisel */
+.dir-seg button { border: 2px solid var(--rule2); background: transparent; border-radius: 6px; box-shadow: none; }
+.dir-seg button.on { background: var(--ink); border-color: var(--ink); box-shadow: none; }
+.dir-seg button.on, .dir-seg button.on b, .dir-seg button.on small { color: var(--on-ink); }
+/* Avisos: bloque amarillo sólido, texto negro, icono de trazo grueso */
+.alerts { background: #ffd400; color: #0b0b0d; border: 0; border-radius: 6px; }
+.alerts summary .meta, .alerts .al-item .meta { color: #4a3f00; }
+.alerts summary::after { color: #0b0b0d; }
+.al-ico, :root[data-theme="light"] .al-ico { color: #0b0b0d; display: flex; }
+.al-item p { color: #2b2500; }
+.al-item a { color: #0b0b0d; }
+.al-item + .al-item { border-top-color: rgba(0,0,0,.2); }
+/* Inicio: accesos con pictograma sobre cuadro de color (marcados como botón, no como tarjeta) */
+.ic-tile { display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 6px; flex: none; }
+.qchip { gap: 12px; padding: 0 12px; }
+.qchip.wide { grid-template-columns: 44px 1fr; }
+.qchip.wide .ic-tile { grid-row: 1 / 3; align-self: center; width: 44px; height: 44px; }
+.qchip.wide .ic-tile .ic { width: 26px; height: 26px; }
+/* Logo de la cabecera: se deshace y se vuelve a formar de vez en cuando (src/main.js) */
+.lg-play path { stroke-dasharray: 1; animation: lg-redo 1.8s ease-in-out both; }
+.lg-play .lg-green { animation-delay: .12s; animation-name: lg-redo-rev; }
+.lg-play .lg-blue, .lg-play .lg-pink { animation-delay: .24s; animation-name: lg-redo-rev; }
+.lg-play circle { transform-box: fill-box; transform-origin: center; animation: lg-blink 1.8s ease-in-out both; }
+@keyframes lg-redo { 0% { stroke-dashoffset: 0; } 40%, 52% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
+@keyframes lg-redo-rev { 0% { stroke-dashoffset: 0; } 40%, 52% { stroke-dashoffset: -1; } 100% { stroke-dashoffset: 0; } }
+@keyframes lg-blink { 0%, 10% { transform: scale(1); } 35%, 60% { transform: scale(0); } 85%, 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .lg-play path, .lg-play circle { animation: none; } }
+
+/* Lo oculto se queda oculto aunque una regla le dé display (botones con icono, píldoras…) */
+[hidden] { display: none !important; }

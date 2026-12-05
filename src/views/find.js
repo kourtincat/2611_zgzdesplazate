@@ -1,5 +1,6 @@
 // Ubicar parada: por distancia (GPS o punto del mapa), por número de poste / nombre, o por ruta.
 import { app, $, esc, go, fly, simpleTop, locate, myPos, badge, posteLabel, arrivals, cooled, setPick, serviceChip, syncUrl, findRoute } from "../app.js";
+import { ic } from "../icons.js";
 import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../network.js";
 import { setPostes } from "../map.js";
 import { lineList } from "./explore.js";
@@ -81,7 +82,7 @@ export default {
         ${(line && !lines.some((x) => x.route === line) ? [{ route: line }, ...lines] : lines).slice(0, 14).map((x) => `<button class="fchip ${x.route === line ? "on" : ""}" data-line="${esc(x.route.short)}">${badge(x.route, "xs")}</button>`).join("")}
       </div>
       <div class="list-head"><span class="meta">${line ? `Poste más cercano de la ${esc(line.short)} ${where}, en cada sentido` : `${near.length} postes a menos de 600 m ${where}`}</span>
-      <button class="pill cool" id="find-refresh" data-cool="10">↻ Actualizar</button></div>
+      <button class="pill cool" id="find-refresh" data-cool="10">${ic("refresh", 16)} Actualizar</button></div>
       <div id="near-postes">${near.map((s) => this.card(s, null)).join("") || `<p class="meta">No hay paradas cerca. Prueba otro punto.</p>`}</div>
       <div id="near-bizi"></div>`;
     biziNear(p).then((list) => {

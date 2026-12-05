@@ -8,6 +8,7 @@ import { trip, startGps, unlock, endRide } from "./trip.js";
 import { haversine } from "./geo.js";
 import { wait, remaining, fmtCount, resumeWait } from "./wait.js";
 import { onBiziClick } from "./bizi.js";
+import { ic } from "./icons.js";
 import "@fontsource/inter-tight/latin-500.css";
 import "@fontsource/inter-tight/latin-700.css";
 import "@fontsource/inter-tight/latin-900.css";
@@ -57,7 +58,7 @@ $("go-here").onclick = () => usePick("dest");
 function applyTheme(t) {
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]').content = t === "light" ? "#f4f4f2" : "#000000";
-  $("theme-btn").textContent = t === "light" ? "☾" : "☀";
+  $("theme-btn").innerHTML = ic(t === "light" ? "moon" : "sun");
   $("theme-btn").setAttribute("aria-label", t === "light" ? "Cambiar a tema oscuro" : "Cambiar a tema claro");
   setMapTheme(map, t);
 }
@@ -73,6 +74,23 @@ $("social-btn").onclick = () => {
   paintSocial();
   toast(app.social ? "Funciones sociales activadas" : "Funciones sociales ocultas");
   app.view?.redraw?.();
+};
+$("gps-btn").innerHTML = ic("locate");
+$("recenter-btn").innerHTML = ic("recenter");
+// El logo de la cabecera se deshace y vuelve a formarse cruzando líneas, a ratos y al azar (entre 7 y 20 s).
+(function logoLife() {
+  setTimeout(() => {
+    const svgs = [...document.querySelectorAll("#brand-home svg, .sheet-head .brand-mark svg")].filter((el) => el.getBoundingClientRect().width && getComputedStyle(el.closest("a,div")).visibility !== "hidden");
+    const el = svgs[Math.floor(Math.random() * svgs.length)];
+    if (el && !document.hidden) { el.classList.remove("lg-play"); void el.getBoundingClientRect(); el.classList.add("lg-play"); setTimeout(() => el.classList.remove("lg-play"), 2200); }
+    logoLife();
+  }, 7000 + Math.random() * 13000);
+})();
+// Volver a la vista inicial de la pantalla (si se ha movido o girado el mapa sin querer): lo que la vista considere su
+// encuadre (su línea, su poste, el trayecto…) o, si no tiene, toda Zaragoza. Sin inclinación ni giro.
+$("recenter-btn").onclick = () => {
+  app.map.easeTo({ pitch: 0, bearing: 0, duration: 300 });
+  if (app.view?.center) app.view.center(); else fitTo(app.net.core, { maxZoom: 13, duration: 900 });
 };
 $("gps-btn").onclick = async () => { const fix = await locate(); if (fix) { fly({ center: fix.p, zoom: 16 }); setPick(fix.p, "Mi ubicación"); } };
 

@@ -1,12 +1,13 @@
 // Ficha de poste: todas las líneas que paran, su dirección y sus tiempos (Avanza en vivo o horario).
 import { app, $, esc, go, fly, simpleTop, myPos, posteLabel, arrivals, cooled, badge, placeLabel, setPick } from "../app.js";
+import { ic } from "../icons.js";
 import { plan } from "../planner.js";
 import { setPostes, setNetwork } from "../map.js";
 import { haversine } from "../geo.js";
 import { lineTimes } from "./find.js";
 import { isFav, toggleFav } from "../saved.js";
 
-const starBtn = (on) => `<button class="star ${on ? "on" : ""}" id="poste-fav" aria-pressed="${on}" aria-label="${on ? "Quitar de favoritos" : "Añadir a favoritos"}">${on ? "★" : "☆"}</button>`;
+const starBtn = (on) => `<button class="star ${on ? "on" : ""}" id="poste-fav" aria-pressed="${on}" aria-label="${on ? "Quitar de favoritos" : "Añadir a favoritos"}">${ic("star")}</button>`;
 
 export default {
   name: "poste",
@@ -22,7 +23,7 @@ export default {
         <div><span class="label">${posteLabel(net, id)}</span><strong>${esc(st.name)}</strong>
           <span class="meta">${me ? `${Math.round(haversine(me, st.p))} m de ti · ` : ""}${net.byStop[id].length} línea${net.byStop[id].length > 1 ? "s" : ""}</span></div>
         <div class="hero-actions">${starBtn(isFav({ t: "poste", id }))}
-        ${st.tram ? "" : `<button class="pill icon-refresh" id="poste-refresh" data-cool="10" data-cool-key="p${st.code}" title="Actualizar tiempos" aria-label="Actualizar tiempos">↻</button>`}</div>
+        ${st.tram ? "" : `<button class="pill icon-refresh" id="poste-refresh" data-cool="10" data-cool-key="p${st.code}" title="Actualizar tiempos" aria-label="Actualizar tiempos">${ic("refresh", 18)}</button>`}</div>
       </div>
       <div id="poste-lines" class="poste-card flat"></div>
       <p class="meta" id="poste-at"></p>

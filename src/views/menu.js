@@ -8,6 +8,7 @@ import { haversine } from "../geo.js";
 import { nextByLine } from "./find.js";
 import { favs, recents, toggleFav, isFav, keyOf } from "../saved.js";
 import { logoSvg } from "../logo.js";
+import { ic, tile } from "../icons.js";
 
 const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 // Coincidencia por palabras, sin artículos: "plaza españa" encuentra "Plaza De España".
@@ -27,21 +28,21 @@ export default {
   snap: "half",
   enter() {
     topbar(`<div class="brand"><span class="brand-mark" aria-hidden="true">${logoSvg({ size: 40 })}</span><span>ZGZ <b>Desplázate</b></span></div>
-      <button class="icon-btn info-btn" data-nav="info" aria-label="Información, privacidad y sugerencias">i</button>`);
+      <button class="icon-btn info-btn" data-nav="info" aria-label="Información, privacidad y sugerencias">${ic("info")}</button>`);
     $("sheet-body").innerHTML = `
       <div class="home">
         <div class="search">
-          <span class="search-ico" aria-hidden="true">⌕</span>
+          <span class="search-ico" aria-hidden="true">${ic("search", 20)}</span>
           <input id="home-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
             placeholder="Nº de poste, línea o calle" aria-label="Buscar poste, línea o calle">
-          <button id="home-clear" class="search-clear" aria-label="Borrar búsqueda" hidden>✕</button>
+          <button id="home-clear" class="search-clear" aria-label="Borrar búsqueda" hidden>${ic("close", 18)}</button>
         </div>
         <div class="quick" id="home-quick">
-          <button class="qchip wide" data-act="poste"><span aria-hidden="true">#</span>Nº de poste<small>el número de la marquesina</small></button>
-          <button class="qchip" data-act="near"><span aria-hidden="true">◎</span>Cerca de mí</button>
-          <button class="qchip" data-act="lines"><span aria-hidden="true">≡</span>Líneas</button>
-          <button class="qchip" data-act="plan"><span aria-hidden="true">⇢</span>Cómo llegar</button>
-          <button class="qchip" data-act="bizi"><span aria-hidden="true">🚲</span>Bizi</button>
+          <button class="qchip wide" data-act="poste">${tile("poste", "#f4f4f5", "#0b0b0d")}Nº de poste<small>el número de la marquesina</small></button>
+          <button class="qchip" data-act="near">${tile("near", "#e30613")}Cerca de mí</button>
+          <button class="qchip" data-act="lines">${tile("lines", "#1e88e5")}Líneas</button>
+          <button class="qchip" data-act="plan">${tile("route", "#ffd400", "#0b0b0d")}Cómo llegar</button>
+          <button class="qchip" data-act="bizi">${tile("bizi", "#54a097")}Bizi</button>
         </div>
         <div id="home-res" hidden></div>
         <div id="home-saved"></div>
@@ -197,7 +198,7 @@ export default {
     setPostes(app.map, [...new Set(pins)].map((id) => ({ id, p: net.stops[id].p, label: net.stops[id].tram ? net.stops[id].name : String(net.stops[id].code) })));
   },
   card(x) {
-    const net = app.net, k = keyOf(x), starBtn = `<button class="star on" data-star="${k}" aria-label="Quitar de favoritos">★</button>`;
+    const net = app.net, k = keyOf(x), starBtn = `<button class="star on" data-star="${k}" aria-label="Quitar de favoritos">${ic("star")}</button>`;
     if (x.t === "poste") {
       const st = net.stops[x.id];
       const chips = nextByLine(net, x.id, this.live[st.code]).map((n) => `<span class="nb">${badge(n.route, "xs")}<b class="${n.live ? "live" : "sched"}">${n.txt}</b></span>`).join("");
@@ -211,7 +212,7 @@ export default {
       <div class="fc-eta ${n?.live ? "live" : "sched"}">${n?.txt ?? "—"}</div>${starBtn}</div>`;
   },
   recentRow(x) {
-    const net = app.net, k = keyOf(x), starBtn = `<button class="star" data-star="${k}" aria-label="Añadir a favoritos">☆</button>`;
+    const net = app.net, k = keyOf(x), starBtn = `<button class="star" data-star="${k}" aria-label="Añadir a favoritos">${ic("star")}</button>`;
     if (x.t === "poste") return `<div class="rec-row" data-open="${k}"><span class="rr-main"><b>${esc(net.stops[x.id].name)}</b><span class="meta">${posteLabel(net, x.id)} · ${net.byStop[x.id].map((y) => badge(y.route, "xs")).join("")}</span></span>${starBtn}</div>`;
     const r = net.byId[x.routeId], d = r.dirs[x.dirIdx];
     const sid = x.board != null ? d.stops[x.board] : null, where = sid ? stopSub(net, sid) : "Línea completa";
