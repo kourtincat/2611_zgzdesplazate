@@ -104,19 +104,55 @@ export default {
     });
     this.loadAlerts();
   },
-  // Alteraciones del servicio publicadas por Avanza para esta línea (cortes, desvíos, paradas suprimidas).
+  // Alteraciones del servicio publicadas por Avanza para esta línea (cortes, desvíos, paradas suprimidas). Si el aviso
+  // está interpretado (incidencias/interpretacion.json), se muestra el resumen de esta línea y de este sentido, y las
+  // paradas suprimidas se tachan en el recorrido; el texto original queda plegado.
   async loadAlerts() {
-    const r = this.route, box = $("alerts");
-    if (r.tram || !box) return;
+    const r = this.route; this.alerts = null;
+    if (r.tram || !$("alerts")) return;
     try {
       const res = await (await fetch(`/api/alerts?linea=${encodeURIComponent(r.short)}`)).json();
-      if (app.view !== this || this.route !== r || !res.items?.length) return;
-      const day = (t) => new Date(t).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
-      box.innerHTML = `<details class="alerts"><summary><span class="al-ico" aria-hidden="true">${ic("alert", 20)}</span><b>${res.items.length === 1 ? "Alteración del servicio" : `${res.items.length} alteraciones del servicio`}</b><span class="meta">según Avanza</span></summary>
-        ${res.items.map((x) => `<div class="al-item"><b>${esc(x.title)}</b><span class="meta">Publicado el ${day(x.date)}${x.until ? ` · hasta el ${day(x.until)}` : ""}</span>
-          <p>${esc(x.text)}</p><a href="${esc(x.url)}" target="_blank" rel="noopener">Ver el aviso y el mapa del desvío en Avanza ↗</a></div>`).join("")}</details>`;
-      box.hidden = false;
+      if (app.view !== this || this.route !== r) return;
+      this.alerts = res.items || [];
+      this.paintAlerts(); this.frame();
     } catch {}
+  },
+  // Paradas sin servicio ahora mismo en el sentido elegido (índices del recorrido).
+  cutStops() {
+    const d = this.dir(), now = Date.now(), ids = new Set();
+    for (const x of this.alerts || []) { const g = x.digest; if (g && !(g.from > now)) for (const id of g.suppressed?.[d.headsign] || []) ids.add(String(id)); }
+    return d.stops.map((id) => ids.has(id));
+  },
+  paintAlerts() {
+    const box = $("alerts"), items = this.alerts;
+    if (!box) return;
+    if (!items?.length) { box.hidden = true; return; }
+    const d = this.dir(), h = d.headsign, now = Date.now(), net = app.net;
+    const day = (t) => new Date(t).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
+    const wday = (t) => new Date(t).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    const myStop = this.board != null ? d.stops[this.board] : null;
+    let mineCut = false, live = 0, next = null;
+    const html = items.map((x) => {
+      const g = x.digest, full = `<p>${esc(x.text)}</p><a href="${esc(x.url)}" target="_blank" rel="noopener">Ver el aviso y el plano en Avanza ↗</a>`;
+      if (!g) return `<div class="al-item"><b>${esc(x.title)}</b><span class="meta">Publicado el ${day(x.date)}${x.until ? ` · hasta el ${day(x.until)}` : ""}</span>${full}</div>`;
+      const soon = g.from > now, end = g.until || x.until;
+      if (!soon && g.suppressed) live++;
+      if (soon && g.suppressed && (next == null || g.from < next)) next = g.from;
+      const cut = (g.suppressed?.[h] || []).map(String), prov = g.provisional?.[h] || [];
+      if (!soon && myStop && cut.includes(myStop)) mineCut = true;
+      const when = soon ? `A partir del ${wday(g.from)}` : g.from ? `Desde el ${day(g.from)}` : `Publicado el ${day(x.date)}`;
+      return `<div class="al-item${soon ? " soon" : " now"}"><b>${esc(g.summary)}</b>
+        <span class="meta">${when}${end ? ` · hasta el ${day(end)}` : " · hasta nuevo aviso"}</span>
+        ${g.dirs?.[h] ? `<p class="al-dir"><span class="label">Hacia ${esc(h)}</span>${esc(g.dirs[h])}</p>` : ""}
+        ${cut.length ? `<p class="al-stops"><span class="label">${soon ? "Se quedarán sin servicio" : "Sin servicio"}</span>${cut.map((id) => esc(net.stops[id]?.name || id)).join(" · ")}</p>` : ""}
+        ${prov.length ? `<p class="al-stops"><span class="label">Paradas provisionales</span>${prov.map(esc).join(" · ")}</p>` : ""}
+        <details class="al-full"><summary>Aviso original de Avanza</summary>${full}</details></div>`;
+    }).join("");
+    const head = mineCut ? "Tu parada no tiene servicio por un desvío" : live ? (items.length === 1 ? "Desvío en vigor" : `${items.length} avisos · desvío en vigor`)
+      : next ? `Desvío a partir del ${day(next)}${items.length > 1 ? ` · ${items.length} avisos` : ""}` : items.length === 1 ? "Alteración del servicio" : `${items.length} alteraciones del servicio`;
+    const wasOpen = box.querySelector("details.alerts")?.open;
+    box.innerHTML = `<details class="alerts${mineCut ? " mine" : ""}"${wasOpen || mineCut ? " open" : ""}><summary><span class="al-ico" aria-hidden="true">${ic("alert", 20)}</span><b>${head}</b><span class="meta">según Avanza</span></summary>${html}</details>`;
+    box.hidden = false;
   },
 
   // Cabecera: siempre a la vista el nombre de la línea y el sentido elegido.
@@ -147,6 +183,7 @@ export default {
     syncUrl();
     this.poll_ = null; this.scan_ = null; this.habits = []; this.live = { reports: [], trackers: [] };
     this.renderTop();
+    this.paintAlerts();
     this.redraw();
     if (mode === "board") { if (this.to) this.fitTo(); else this.center(); }
     if (mode === "line") this.fitLine();
@@ -301,7 +338,7 @@ export default {
       return e.length ? `${Math.max(0, Math.round(Math.min(...e) / 60))}'` : "";
     });
     renderStops($("stops"), net, r, d, {
-      board: u, dest: this.dest, etas, open: this.open, locked: !!trip.ride, off: d.stops.map((_, j) => stopDone(d, type, j, nowSec)),
+      board: u, dest: this.dest, etas, open: this.open, locked: !!trip.ride, off: d.stops.map((_, j) => stopDone(d, type, j, nowSec)), cut: this.cutStops(),
       conns: d.stops.map((id) => connChips(id, r.id)),
       buses: [...all, ...me].map((b) => ({ idx: b.T != null ? stopIndexFromT(d, b.T) : stopIndexFromAlong(d, b.along), kind: b.kind, label: b.kind === "me" ? "TÚ" : "" })),
     });

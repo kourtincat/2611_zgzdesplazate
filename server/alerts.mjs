@@ -3,6 +3,9 @@
 //  - las líneas afectadas («las líneas 22 y 32…», listas «21, 22, 23…», imágenes «Línea 35»), validadas contra el GTFS;
 //  - si sigue vigente: la última fecha citada («del 11 al 13 de noviembre») aún no ha pasado, o es abierta
 //    («desde el 9 de octubre», «hasta nuevo aviso»). Sin fechas, se muestran las de los últimos 30 días.
+// Encima va la interpretación curada (incidencias/interpretacion.json, revisada cada mañana): resumen por línea,
+// desvío por sentido y paradas suprimidas, que mandan sobre lo deducido del texto. Se lee de GitHub (basta un push)
+// y, si no, del fichero local; gana el que tenga `updated` más reciente.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -10,6 +13,8 @@ const FEED = "https://zaragoza.avanzagrupo.com/category/alteraciones-del-servici
 const MAX_AGE = 90 * 86400e3, UNDATED_AGE = 30 * 86400e3;
 const net = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "data", "network.json"), "utf8"));
 const SHORTS = new Map(net.routes.filter((r) => !r.tram).map((r) => [r.short.toUpperCase(), r.short]));
+const CURATED_URL = process.env.INCIDENCIAS_URL ?? "https://raw.githubusercontent.com/kourtincat/2611_zgzdesplazate/main/incidencias/interpretacion.json";
+const CURATED_FILE = path.join(process.cwd(), "incidencias", "interpretacion.json");
 let cache = { at: 0, items: [] }, inflight = null;
 
 const ent = (s) => s.replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n)).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">");
@@ -55,15 +60,43 @@ async function page(n) {
   return (await res.text()).split("<item>").slice(1);
 }
 
-async function load() {
-  const raw = [...(await page(1)), ...(await page(2).catch(() => []))], now = Date.now();
+// Avisos del RSS sin filtrar por vigencia (también para scripts/incidencias.mjs).
+export async function feedItems() {
+  const raw = [...(await page(1)), ...(await page(2).catch(() => []))];
   const items = raw.map((it) => {
     const html = tag(it, "content:encoded") || tag(it, "description"), date = Date.parse(tag(it, "pubDate")), title = ent(tag(it, "title")).trim();
     const body = text(html).replace(/La entrada .* apareció primero en .*$/, "").trim(), until = endOf(title + ". " + body, date);
-    return { title, url: tag(it, "link").trim(), date, until, lines: linesIn(html), text: body.length > 420 ? body.slice(0, 400).replace(/\s\S*$/, "") + "…" : body };
-  }).filter((x) => x.title && x.date && now - x.date < MAX_AGE && (x.until ? x.until >= now : now - x.date < UNDATED_AGE || /desde/i.test(x.text)))
+    const images = [...html.matchAll(/<img[^>]*src="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/\/2019\/12\/[^/]+\.jpg$/.test(u)); // fuera los iconos de línea
+    return { title, url: tag(it, "link").trim(), date, until, lines: linesIn(html), body, images };
+  }).filter((x) => x.title && x.date);
+  return [...new Map(items.map((x) => [x.url, x])).values()];
+}
+
+const readJson = (s) => { try { const j = JSON.parse(s); return j && typeof j.items === "object" ? j : null; } catch { return null; } };
+async function curated() {
+  const local = fs.existsSync(CURATED_FILE) ? readJson(fs.readFileSync(CURATED_FILE, "utf8")) : null;
+  let remote = null;
+  if (CURATED_URL) try { const r = await fetch(CURATED_URL, { signal: AbortSignal.timeout(10000), cache: "no-store" }); if (r.ok) remote = readJson(await r.text()); } catch {}
+  const t = (j) => Date.parse(j?.updated) || 0;
+  return (t(local) > t(remote) ? local : remote || local)?.items || {};
+}
+const dayEnd = (d) => (d ? new Date(d + "T23:59:59").getTime() : null), dayStart = (d) => (d ? new Date(d + "T00:00:00").getTime() : null);
+
+async function load() {
+  const [raw, cur] = await Promise.all([feedItems(), curated().catch(() => ({}))]), now = Date.now();
+  const items = raw.map((x) => {
+    const c = cur[x.url];
+    if (c?.hide) return null;
+    const until = c && "until" in c ? dayEnd(c.until) : x.until;
+    // Por línea: resumen curado; las líneas curadas se añaden a las detectadas en el texto.
+    const digest = {};
+    for (const [l, d] of Object.entries(c?.lines || {})) digest[l] = { ...d, from: dayStart(d.from), until: dayEnd(d.until) };
+    const lines = [...new Set([...x.lines, ...Object.keys(digest)])];
+    return { title: x.title, url: x.url, date: x.date, until, lines, digest, curated: !!c,
+      text: x.body.length > 420 ? x.body.slice(0, 400).replace(/\s\S*$/, "") + "…" : x.body };
+  }).filter((x) => x && now - x.date < MAX_AGE && (x.until ? x.until >= now : now - x.date < UNDATED_AGE || /desde/i.test(x.text) || x.curated))
     .sort((a, b) => b.date - a.date);
-  cache = { at: now, items: [...new Map(items.map((x) => [x.url, x])).values()] };
+  cache = { at: now, items };
   return cache.items;
 }
 
@@ -72,6 +105,10 @@ export async function alerts(line) {
   if (!cache.at || Date.now() - cache.at > 15 * 60e3) {
     try { await (inflight ||= load().finally(() => (inflight = null))); } catch (e) { if (!cache.at) return { ok: false, error: String(e.message || e), items: [] }; }
   }
-  const items = line ? cache.items.filter((x) => x.lines.includes(line)) : cache.items;
+  // Con línea: sólo sus avisos y, de cada uno, sólo su resumen (sin los de otras líneas); los ya caducados para ella, fuera.
+  const now = Date.now();
+  const items = line
+    ? cache.items.filter((x) => x.lines.includes(line) && !((x.digest[line]?.until ?? Infinity) < now)).map(({ digest, ...x }) => ({ ...x, digest: digest[line] || null }))
+    : cache.items;
   return { ok: true, at: cache.at, items };
 }

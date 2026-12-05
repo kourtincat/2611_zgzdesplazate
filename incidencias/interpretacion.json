@@ -1,0 +1,96 @@
+{
+  "updated": "2026-12-05T18:00:00+01:00",
+  "items": {
+    "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
+      "until": null,
+      "lines": {
+        "35": {
+          "from": "2026-12-10",
+          "summary": "Obras del Coso: desde el jueves 10 de diciembre la 35 deja de pasar por Don Jaime, Plaza España, Plaza Aragón y el Coso.",
+          "dirs": {
+            "Seminario": "Desde el Puente de Piedra baja por Echegaray y Caballero, San Vicente de Paúl, Plaza San Miguel, Paseo La Mina y Constitución hasta Plaza Paraíso, donde retoma su recorrido.",
+            "Parque Goya": "Desde Plaza Paraíso va por Constitución, Paseo La Mina, Asalto, Monreal y Echegaray y Caballero hasta el Puente del Pilar, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Seminario": [
+              "17104",
+              "17103",
+              "17391",
+              "17381"
+            ],
+            "Parque Goya": [
+              "17378",
+              "17390",
+              "17009",
+              "17011"
+            ]
+          },
+          "provisional": {
+            "Seminario": [
+              "San Vicente de Paúl 23",
+              "San Vicente de Paúl 3",
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ],
+            "Parque Goya": [
+              "Constitución / Patio de la Infanta",
+              "Paseo La Mina / Centro de Mayores",
+              "Asalto / Trovador",
+              "Echegaray y Caballero / Puente del Pilar"
+            ]
+          }
+        },
+        "32": {
+          "from": "2026-12-10",
+          "summary": "Obras del Coso: desde el jueves 10 de diciembre la 32 deja de pasar por Plaza España, Plaza Aragón y el Coso.",
+          "dirs": {
+            "Bombarda": "Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl, Plaza San Miguel, Paseo La Mina y Constitución hasta Plaza Paraíso, donde retoma su recorrido.",
+            "Santa Isabel": "Desde Plaza Paraíso va por Constitución, Paseo La Mina, Asalto, Monreal y Echegaray y Caballero hasta el Puente del Pilar, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Bombarda": [
+              "17391",
+              "17381"
+            ],
+            "Santa Isabel": [
+              "17378",
+              "17390",
+              "17009",
+              "17011"
+            ]
+          },
+          "provisional": {
+            "Bombarda": [
+              "San Vicente de Paúl 23",
+              "San Vicente de Paúl 3",
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ],
+            "Santa Isabel": [
+              "Constitución / Patio de la Infanta",
+              "Paseo La Mina / Centro de Mayores",
+              "Asalto / Trovador",
+              "Echegaray y Caballero / Puente del Pilar"
+            ]
+          }
+        }
+      }
+    },
+    "https://zaragoza.avanzagrupo.com/manifestaciones-y-eventos-diciembre-2026/": {
+      "lines": {
+        "35": {
+          "from": "2026-12-11",
+          "until": "2026-12-27",
+          "summary": "Posibles desvíos puntuales por actos: viernes 11 (desde las 15:30, rodaje en Don Jaime), martes 15 (18:00, Taxiluz por Don Jaime) y domingo 27 (17:30, pasacalles en Parque Goya)."
+        },
+        "32": {
+          "from": "2026-12-11",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: viernes 11 (desde las 15:30, rodaje en Don Jaime), martes 15 (18:00, Taxiluz por Don Jaime) y domingo 20 (19:00, paseo en moto por el centro)."
+        }
+      }
+    }
+  }
+}
