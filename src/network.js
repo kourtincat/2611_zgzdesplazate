@@ -28,8 +28,10 @@ function buildIndexes(net) {
     net.walk[a] = ids.map((b) => ({ id: b, d: haversine(pa, net.stops[b].p) })).filter((x) => x.d <= 200);
   }
   const lons = ids.map((id) => net.stops[id].p[0]), lats = ids.map((id) => net.stops[id].p[1]);
-  // Margen amplio: con el Localizador abierto el mapa visible es pequeño y la cámara necesita espacio para encuadrar.
-  net.bounds = [[Math.min(...lons) - 0.14, Math.min(...lats) - 0.12], [Math.max(...lons) + 0.14, Math.max(...lats) + 0.12]];
+  // Margen amplio: con el Localizador abierto el mapa visible es pequeño y la cámara necesita espacio para encuadrar; y con el
+  // zoom mínimo (la vista general, ver lockOverview) la pantalla entera, también lo que tapa el panel, debe caber dentro de los
+  // límites: si no, MapLibre desplaza la cámara y la ciudad queda cortada en vez de centrada en la zona visible.
+  net.bounds = [[Math.min(...lons) - 0.35, Math.min(...lats) - 0.3], [Math.max(...lons) + 0.35, Math.max(...lats) + 0.3]];
   // Núcleo urbano (percentiles 5–95 de las paradas): la vista general de Zaragoza sin los barrios rurales extremos.
   const q = (a, f) => [...a].sort((x, y) => x - y)[Math.floor(a.length * f)];
   net.core = [[q(lons, 0.05), q(lats, 0.05)], [q(lons, 0.95), q(lats, 0.95)]];

@@ -286,9 +286,16 @@ export function fly(opts) {
   app.map.flyTo({ ...opts, offset: [(v.left - v.right) / 2, (v.top - v.bottom) / 2] });
 }
 // Encuadre: la zona visible (sin el panel) más un margen para que los marcadores A/B y sus nombres no queden en el borde.
+const fitPad = () => { const v = visible(), m = innerWidth >= 900 ? 60 : 36; return { top: v.top + m, bottom: v.bottom + m, left: v.left + m, right: v.right + m }; };
 export function fitTo(bounds, opts = {}) {
-  const v = visible(), m = innerWidth >= 900 ? 60 : 36;
-  app.map.fitBounds(bounds, { pitch: 0, bearing: 0, maxZoom: 16.5, ...opts, padding: { top: v.top + m, bottom: v.bottom + m, left: v.left + m, right: v.right + m } });
+  if (bounds === app.net?.core) lockOverview();
+  app.map.fitBounds(bounds, { pitch: 0, bearing: 0, maxZoom: 16.5, ...opts, padding: fitPad() });
+}
+// Zoom mínimo = el de la vista general (toda la ciudad, la que se ve al cargar): más lejos el mapa ya no aporta y se queda
+// sin sitio para arrastrarlo. Se recalcula con el tamaño de la ventana y del panel.
+export function lockOverview() {
+  const cam = app.map?.cameraForBounds(app.net.core, { padding: fitPad() });
+  if (cam && Number.isFinite(cam.zoom)) app.map.setMinZoom(Math.min(cam.zoom, 13));
 }
 // Encuadrar todos los puntos de una lista de coordenadas [lon, lat].
 export function fitPoints(pts, opts = {}) {

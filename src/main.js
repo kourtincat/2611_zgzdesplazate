@@ -3,7 +3,7 @@
 // primera vez y nunca al entrar por un enlace directo.
 import { loadNetwork } from "./network.js";
 import { createMap, setMarker, setMapTheme } from "./map.js";
-import { app, $, go, back, home, start, fly, fitTo, initSheet, setPick, usePick, pref, toast, paintCooldowns, locate, myPos } from "./app.js";
+import { app, $, go, back, home, start, fly, fitTo, initSheet, setPick, usePick, pref, toast, paintCooldowns, locate, myPos, lockOverview } from "./app.js";
 import { trip, startGps, unlock, endRide } from "./trip.js";
 import { haversine } from "./geo.js";
 import { wait, remaining, fmtCount, resumeWait } from "./wait.js";
@@ -45,6 +45,8 @@ const map = await createMap("map", net.bounds);
 clearTimeout(slow);
 Object.assign(app, { net, map });
 initSheet();
+lockOverview();
+addEventListener("resize", () => lockOverview());
 // El cargador no se corta a medias: espera a que el logo esté dibujado entero (al menos una vez), lo congela así
 // con la firma «by kourtin.» y entonces se funde. Ciclo de 2,4 s; todo está dibujado entre ~1,36 y ~1,68 s.
 (async () => {
