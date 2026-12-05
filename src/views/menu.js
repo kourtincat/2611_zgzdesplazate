@@ -7,6 +7,7 @@ import { nearestStop } from "../network.js";
 import { haversine } from "../geo.js";
 import { nextByLine } from "./find.js";
 import { favs, recents, toggleFav, isFav, keyOf } from "../saved.js";
+import { logoSvg } from "../logo.js";
 
 const norm = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 // Coincidencia por palabras, sin artículos: "plaza españa" encuentra "Plaza De España".
@@ -25,7 +26,7 @@ export default {
   name: "menu",
   snap: "half",
   enter() {
-    topbar(`<div class="brand"><span class="brand-mark"></span><span>ZGZ <b>Desplázate</b></span></div>
+    topbar(`<div class="brand"><span class="brand-mark" aria-hidden="true">${logoSvg({ size: 40 })}</span><span>ZGZ <b>Desplázate</b></span></div>
       <button class="icon-btn info-btn" data-nav="info" aria-label="Información, privacidad y sugerencias">i</button>`);
     $("sheet-body").innerHTML = `
       <div class="home">
@@ -44,7 +45,7 @@ export default {
         </div>
         <div id="home-res" hidden></div>
         <div id="home-saved"></div>
-        <p class="by-kourtin">by <a href="https://kourtin.com" target="_blank" rel="noopener">kourtin</a></p>
+        <p class="by-kourtin"><a href="https://kourtin.com" target="_blank" rel="noopener">by kourtin</a></p>
       </div>`;
     this.live = this.live || {};
     this.items = new Map();

@@ -35,8 +35,13 @@ $("start-btn").onclick = () => { $("welcome").querySelector('[data-step="1"]').h
 $("gps-yes").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "1"); await ready; home(); const fix = await locate(); if (fix) fly({ center: fix.p, zoom: 15 }); };
 $("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "0"); await ready; home(); };
 
+// Mensajes del cargador mientras llegan la red y el mapa (en móvil con poca cobertura puede tardar).
+const bootMsg = (t) => { const el = document.getElementById("boot-msg"); if (el) el.textContent = t; };
+const slow = setTimeout(() => bootMsg("La conexión va lenta, ya casi está…"), 9000);
 const net = await loadNetwork();
+bootMsg("Preparando el mapa…");
 const map = await createMap("map", net.bounds);
+clearTimeout(slow);
 Object.assign(app, { net, map });
 initSheet();
 

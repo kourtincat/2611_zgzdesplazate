@@ -6,13 +6,20 @@
   <meta name="theme-color" content="#000000" />
   <title>Desplázate Zaragoza | by kourtin</title>
   <link rel="manifest" href="/manifest.webmanifest" />
-  <link rel="icon" href="/icons/icon-192.png" type="image/png" />
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32" />
+  <link rel="icon" href="/icons/icon-192.png" type="image/png" sizes="192x192" />
   <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black" />
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body data-view="loading">
+  <!-- Cargador: tapa la página (y el resumen HTML para buscadores) hasta que la app está lista -->
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <div class="boot-logo"><svg class="lg-anim" viewBox="0 0 100 100" width="128" height="128" role="img" aria-label="ZGZ Desplázate"> <path class="lg-green" d="M12 88 L88 12" stroke="#6cb33f" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-blue" d="M70 30 H96" stroke="#1e88e5" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-pink" d="M4 70 H30" stroke="#e6007e" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-red" d="M30 30 H70 L30 70 H70" stroke="#e30613" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none" pathLength="1"/> <circle class="lg-st" cx="30" cy="30" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/> <circle class="lg-st" cx="70" cy="70" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/> <circle class="lg-x" cx="70" cy="30" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/> <circle class="lg-x" cx="30" cy="70" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/> </svg></div>
+    <p class="boot-name">ZGZ <b>Desplázate</b></p>
+    <p class="boot-msg" id="boot-msg">Cargando la red de transporte…</p>
+  </div>
   <script>try { if (localStorage.getItem("pw-theme") === "light") document.documentElement.dataset.theme = "light"; } catch {}</script>
   <div id="map"></div>
 
@@ -51,7 +58,7 @@
   </div>
 
   <!-- Localizador: panel deslizable -->
-  <a id="brand-home" class="brand brand-home" href="/" aria-label="ZGZ Desplázate: volver al inicio"><span class="brand-mark" aria-hidden="true"></span><span>ZGZ <b>Desplázate</b></span></a>
+  <a id="brand-home" class="brand brand-home" href="/" aria-label="ZGZ Desplázate: volver al inicio"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 100 100" width="40" height="40" role="img" aria-label="ZGZ Desplázate"> <path class="lg-green" d="M12 88 L88 12" stroke="#6cb33f" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-blue" d="M70 30 H96" stroke="#1e88e5" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-pink" d="M4 70 H30" stroke="#e6007e" stroke-width="9" stroke-linecap="round" fill="none" pathLength="1"/> <path class="lg-red" d="M30 30 H70 L30 70 H70" stroke="#e30613" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none" pathLength="1"/> <circle class="lg-st" cx="30" cy="30" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/> <circle class="lg-st" cx="70" cy="70" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/> <circle class="lg-x" cx="70" cy="30" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/> <circle class="lg-x" cx="30" cy="70" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/> </svg></span><span>ZGZ <b>Desplázate</b></span></a>
   <section id="sheet" data-snap="half">
     <div id="pick-bar" class="pick-bar" hidden><button id="start-here" class="start-here">Empezar aquí</button><button id="go-here" class="start-here go">Ir aquí →</button></div>
     <div id="grip-zone" class="grip-zone"><div class="grip"></div><div id="topbar" class="sheet-head"></div></div>
