@@ -11,7 +11,8 @@ export function lineList(el, { placeholder = "Buscar línea o barrio (ej. 35, De
   const onlyActive = pref.get("pw-only-active", "0") === "1";
   el.innerHTML = `<label class="field"><input id="line-q" placeholder="${esc(placeholder)}" autocomplete="off"></label>
     <div class="list-tools"><label class="toggle"><input type="checkbox" id="only-active" ${onlyActive ? "checked" : ""}> Ver sólo activas</label><span class="meta" id="lines-count"></span></div>
-    <div id="lines-list"></div>`;
+    <div id="lines-list"></div>
+    <p class="foot meta"><span class="ft">Líneas, paradas y horarios: GTFS de Avanza Zaragoza y Tranvías de Zaragoza</span> <span class="ft">(Punto de Acceso Nacional, MITRAMS)</span> · <span class="ft">estado y alteraciones en vivo: Avanza Zaragoza</span></p>`;
   const chip = (r, inactive) => `<button class="line-chip${inactive ? " inactive" : ""}" data-id="${r.id}">${badge(r)}<span><span class="lc-name">${esc(r.long)}</span>${serviceChip(r)}</span></button>`;
   const draw = () => {
     const q = norm($("line-q").value.trim()), only = $("only-active").checked;

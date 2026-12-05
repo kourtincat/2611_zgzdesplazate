@@ -45,6 +45,18 @@ const map = await createMap("map", net.bounds);
 clearTimeout(slow);
 Object.assign(app, { net, map });
 initSheet();
+// El cargador no se corta a medias: espera a que el logo esté dibujado entero (al menos una vez), lo congela así
+// con la firma «by kourtin.» y entonces se funde. Ciclo de 2,4 s; todo está dibujado entre ~1,36 y ~1,68 s.
+(async () => {
+  const anims = document.getElementById("boot")?.getAnimations?.({ subtree: true }) || [];
+  const t = +(anims[0]?.currentTime ?? 0), CYCLE = 2400, FULL = 1500;
+  const wait = anims.length ? (t < FULL ? FULL - t : (FULL - (t % CYCLE) + CYCLE) % CYCLE) : 0;
+  await new Promise((r) => setTimeout(r, wait));
+  for (const a of anims) a.pause();
+  document.getElementById("boot")?.classList.add("signed");
+  await new Promise((r) => setTimeout(r, anims.length ? 650 : 0));
+  document.body.classList.add("booted");
+})();
 
 // ---------- Eventos globales ----------
 $("topbar").addEventListener("click", (e) => {

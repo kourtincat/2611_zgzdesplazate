@@ -55,14 +55,28 @@ export default {
         <p><b>Android (Chrome)</b>: menú ⋮ → «Instalar aplicación». <b>iPhone (Safari)</b>: compartir → «Añadir a pantalla de inicio» (necesario para recibir avisos).</p></details>
 
       <details ${params.section && params.section !== "datos" ? "" : "open"} data-k="datos"><summary>Datos y créditos</summary>
-        <p>Horarios, líneas y paradas: GTFS de Avanza Zaragoza y Tranvías de Zaragoza en el Punto de Acceso Nacional, bajo su
-        <a href="https://nap.transportes.gob.es/licencia-datos" target="_blank" rel="noopener">licencia</a>. Powered by MITRAMS —
-        <a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Ministerio de Transportes y Movilidad Sostenible</a>.</p>
-        <p>Tiempos en vivo: webs públicas de Avanza Zaragoza. Alteraciones del servicio: RSS público de Avanza.
-        Bizi: feed abierto GBFS del operador del servicio y datos abiertos del Ayuntamiento de Zaragoza.</p>
-        <p>Mapa: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Buscador: Photon (komoot). Rutas en bici: OSRM (FOSSGIS) sobre OpenStreetMap.</p>
-        <p>Datos abiertos y analítica pública de esta app:
-        <a href="https://github.com/kourtincat/2611_zgzdesplazate-data" target="_blank" rel="noopener">2611_zgzdesplazate-data</a> (CC BY 4.0).</p>
+        <div class="cred"><h4>Transporte público</h4>
+          <ul>
+            <li><b>Líneas, paradas y horarios:</b> GTFS de Avanza Zaragoza y Tranvías de Zaragoza, del Punto de Acceso Nacional (<a href="https://nap.transportes.gob.es/licencia-datos" target="_blank" rel="noopener">licencia</a>).<br>Powered by MITRAMS · <a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Ministerio de Transportes y Movilidad Sostenible</a>.</li>
+            <li><b>Tiempos en vivo:</b> webs públicas de Avanza Zaragoza.</li>
+            <li><b>Alteraciones del servicio:</b> RSS público de Avanza Zaragoza.</li>
+            <li><b>Bizi:</b> feed abierto GBFS del operador y datos abiertos del Ayuntamiento de Zaragoza.</li>
+          </ul></div>
+        <div class="cred"><h4>Mapa y rutas</h4>
+          <ul>
+            <li><b>Mapa:</b> © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap.</li>
+            <li><b>Buscador:</b> Photon (komoot).</li>
+            <li><b>Rutas en bici:</b> OSRM (FOSSGIS) sobre OpenStreetMap.</li>
+          </ul></div>
+        <div class="cred"><h4>Datos abiertos</h4>
+          <ul>
+            <li><a href="https://github.com/kourtincat/2611_zgzdesplazate-data" target="_blank" rel="noopener">2611_zgzdesplazate-data</a><br>Datos y analítica pública de esta app, con licencia CC BY 4.0.</li>
+            <li><a href="https://kourtincat.github.io/2611_zgzdesplazate-data/" target="_blank" rel="noopener">Visor de los datos</a><br>Gráficas y tablas de esos datos, día a día.</li>
+          </ul></div>
+        <div class="cred"><h4>Contacto</h4>
+          <ul>
+            <li><a href="mailto:desplazate@kourtin.com">desplazate@kourtin.com</a><br>Dudas, errores o propuestas.</li>
+          </ul></div>
         <p class="operated">Operated by <a class="kourtin" href="https://kourtin.com" target="_blank" rel="noopener">kourtin<span>.</span></a>
           <span class="op-links"><a href="${REPO}" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">LinkedIn</a></span></p></details>
     </div>`;
