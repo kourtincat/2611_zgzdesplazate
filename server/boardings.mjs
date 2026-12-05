@@ -32,6 +32,10 @@ export async function recordBoarding(b) {
   let near = null;
   if ([b.lon, b.lat].every(Number.isFinite)) near = Math.round(haversine([b.lon, b.lat], st.p));
   const verified = near != null && near <= 150 + Math.min(+b.acc || 0, 50);
+  // Rigor del dato (sólo con la distancia, nunca con la posición):
+  //   alta  = el móvil estaba junto a la parada · media = sin ubicación (no se puede comprobar)
+  //   baja  = lejos (> 600 m, o > 300 m más el margen de precisión del GPS): no cuenta para el modelo de puntualidad.
+  const quality = near == null ? "media" : verified ? "alta" : near > Math.max(600, 300 + Math.min(+b.acc || 0, 300)) ? "baja" : "media";
   let avanza = null;
   if (r.live && st.code) {
     const res = await poste(st.code).catch(() => null);
@@ -47,12 +51,12 @@ export async function recordBoarding(b) {
     waited: b.waited != null && Number.isFinite(+b.waited) && +b.waited > 0 ? Math.min(7200, Math.round(+b.waited)) : null,
     shown: b.shown != null && Number.isFinite(+b.shown) ? Math.round(+b.shown) : null, // lo que veía el usuario en la app (min)
     pred: predMin != null && predAgo != null ? { min: predMin, real: Math.round(predAgo / 6) / 10 } : null, // Avanza dijo X min, tardó Y
-    near, verified,
+    near, verified, quality,
   };
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.appendFileSync(FILE, JSON.stringify(rec) + "\n");
   if (client) lastByClient.set(client, now);
-  return { ok: true, id: rec.id, avanzaMin: avanza?.[0] ?? null, verified, pred: rec.pred, code: rec.code, line: rec.line };
+  return { ok: true, id: rec.id, avanzaMin: avanza?.[0] ?? null, verified, quality, pred: rec.pred, code: rec.code, line: rec.line };
 }
 
 // «Entrada incorrecta»: el usuario se equivocó al pulsar. Se borra la subida (sólo en los 30 min siguientes).
@@ -75,7 +79,7 @@ export function undoBoarding(id, b) {
 // Resumen de un poste y línea (últimos 30 días): cuántas subidas y cuánto se desvía Avanza de media.
 export function boardingStats(code, line) {
   const since = Date.now() - 30 * 864e5, L = String(line).toUpperCase();
-  const rows = readBoardings(since).filter((x) => String(x.code) === String(code) && String(x.line).toUpperCase() === L && x.avanza?.length);
+  const rows = readBoardings(since).filter((x) => String(x.code) === String(code) && String(x.line).toUpperCase() === L && x.avanza?.length && x.quality !== "baja");
   if (!rows.length) return { n: 0 };
   const diffs = rows.map((x) => Math.min(x.avanza[0], 15)); // minutos que "le sobraban" a Avanza al llegar el bus
   return { n: rows.length, avgEarly: Math.round((diffs.reduce((a, c) => a + c, 0) / rows.length) * 10) / 10 };
@@ -90,7 +94,7 @@ export function activity(days = 30) {
     if (!st) continue;
     let a = by.get(x.stop);
     if (!a) by.set(x.stop, (a = { stop: x.stop, code: st.code || null, name: st.name, p: st.p, n: 0, verified: 0, demo: 0, sumEarly: 0, nAv: 0, lines: {} }));
-    a.n++; if (x.verified) a.verified++; if (x.demo) a.demo++;
+    a.n++; if (x.verified) a.verified++; if (x.demo) a.demo++; if (x.quality === "baja") a.low = (a.low || 0) + 1;
     a.lines[x.line] = (a.lines[x.line] || 0) + 1;
     if (x.avanza?.length) { a.sumEarly += Math.min(x.avanza[0], 15); a.nAv++; }
   }

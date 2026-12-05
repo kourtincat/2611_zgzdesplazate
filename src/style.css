@@ -671,3 +671,39 @@ body[data-view="welcome"] .wait-bar { display: none; }
 .place { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .place .line-chip .meta { display: block; font-size: 12px; }
 .place a.place-chip { text-decoration: none; color: var(--btn-ink); }
+/* Bizi en Cómo llegar: estaciones con su disponibilidad (bicis al salir, anclajes al llegar) */
+.bz-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.bz-chip { padding: 3px 8px; border-radius: 8px; background: rgba(84,160,151,.16); border: 1px solid #54a097; }
+.bz-chip.low { border-color: #ff9f1a; background: rgba(255,159,26,.12); }
+.bz-live { display: flex; align-items: center; gap: 10px; margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; border: 1px solid #54a097; background: var(--card); }
+.bz-live.low { border-color: #ff9f1a; }
+.bz-live.none { border-color: var(--trip); }
+.bz-skip { display: block; margin-top: 4px; font-style: italic; }
+.bz-alt { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.bz-alt .opt-go { align-self: flex-start; }
+/* «Dónde subes» y «Dónde bajas» con la misma maqueta: etiqueta encima del nombre, datos a la derecha */
+.jr-main { gap: 4px; }
+.jr-main > .tag { align-self: flex-start; margin: 0 0 2px; }
+.trip-sum .jr-row { align-items: flex-end; }
+.jr-arr b { font-size: 30px; line-height: 1; }
+
+/* Marca «ZGZ Desplázate» = volver al inicio. Móvil: arriba a la izquierda sobre el mapa, fuera del inicio.
+   Escritorio: cabecera fija encima del panel (en el inicio sustituye a la marca del propio panel). */
+.brand-home { position: fixed; z-index: 4; top: max(12px, env(safe-area-inset-top)); left: 12px; height: 42px; padding: 0 14px 0 8px; border-radius: 21px;
+  background: var(--glass); backdrop-filter: blur(6px); border: 1px solid var(--rule); color: var(--ink); text-decoration: none; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+.brand-home .brand-mark { width: 22px; height: 22px; border-width: 5px; box-shadow: inset 0 0 0 3px #e30613; }
+body[data-view="menu"] .brand-home, body[data-view="welcome"] .brand-home, body[data-view="loading"] .brand-home { display: none; }
+@media (max-width: 899px) { body[data-snap="full"] .brand-home { display: none; } }
+@media (min-width: 900px) {
+  .brand-home, body[data-view="menu"] .brand-home { display: flex; top: 12px; left: 12px; width: 420px; height: 52px; padding: 0 16px; border-radius: 16px 16px 0 0;
+    background: var(--panel); border: 0; border-bottom: 1px solid var(--rule); box-shadow: none; backdrop-filter: none; font-size: 18px; }
+  .brand-home .brand-mark { width: 26px; height: 26px; border-width: 6px; box-shadow: inset 0 0 0 4px #e30613; }
+  #sheet { top: 64px !important; border-radius: 0 0 16px 16px; }
+  body[data-view="menu"] .sheet-head .brand { visibility: hidden; }
+  .pick-bar { left: calc(100% + 16px); }
+}
+/* «Operated by kourtin.»: la marca con su punto rojo, y enlaces al código y a LinkedIn */
+.info .operated { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; }
+.info .operated .kourtin { text-decoration: none; font-weight: 900; font-size: 17px; letter-spacing: -.3px; }
+.info .operated .kourtin span { color: #e30613; }
+.info .op-links { font-weight: 600; font-size: 14px; }

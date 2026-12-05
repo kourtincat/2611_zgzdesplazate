@@ -13,7 +13,11 @@ const byCode = {}, byStop = {};
 for (const r of net.routes) r.dirs.forEach((d, dirIdx) => d.stops.forEach((id, idx) => (byStop[id] ||= []).push({ r, dirIdx, idx })));
 for (const [id, s] of Object.entries(net.stops)) if (s.code) byCode[s.code] = id;
 
-const NAME = "ZGZ Desplázate";
+const NAME = "Desplázate Zaragoza";
+// Título = estado de la página + marca, igual que en la app (src/app.js): «Línea 35 · Desplázate Zaragoza | by kourtin».
+const SUFFIX = "Desplázate Zaragoza | by kourtin";
+const INFO_SECTIONS = { "para-que": "Para qué sirve", privacidad: "Privacidad", sugerencias: "Buzón de sugerencias", "codigo-abierto": "Código abierto", "como-funciona": "Cómo calcula los tiempos", instalar: "Instalar en el móvil", datos: "Datos y créditos" };
+const fullTitle = (state) => (state ? `${state} · ${SUFFIX}` : SUFFIX);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // Igual que slug() de src/app.js: las URLs del servidor y de la app deben coincidir.
 const slug = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -32,7 +36,7 @@ export function pageFor(pathname) {
   const parts = pathname.split("/").filter(Boolean).map((x) => { try { return decodeURIComponent(x); } catch { return x; } });
   const [a, b] = parts;
   if (!a) return {
-    title: `${NAME} · Bus, tranvía y Bizi de Zaragoza en tiempo real`, desc: HOME_DESC, canonical: "/",
+    title: "Bus, tranvía y Bizi en tiempo real", desc: HOME_DESC, canonical: "/",
     body: `<h1>${NAME}</h1><p>${esc(HOME_DESC)}</p><p><a href="/lineas">Todas las líneas</a> · <a href="/bizi">Bizi</a> · <a href="/ir">Cómo llegar</a> · <a href="/como-llegar">Destinos y barrios</a> · <a href="/info">Información</a></p>`,
     ld: { "@context": "https://schema.org", "@type": "WebApplication", name: NAME, applicationCategory: "TravelApplication", operatingSystem: "Web", offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" }, inLanguage: "es" },
   };
@@ -42,7 +46,7 @@ export function pageFor(pathname) {
     const names = r.dirs.map((d) => d.headsign);
     const ends = `${net.stops[r.dirs[0].stops[0]].name} – ${r.dirs[0].headsign}`;
     return {
-      title: `${kind(r)} de Zaragoza: ${r.long || ends} · paradas y próximo ${r.tram ? "tranvía" : "bus"} | ${NAME}`,
+      title: parts.length > 2 && parts[2].match(/^(hacia|sentido)-/) ? `${kind(r)} → ${(r.dirs.find((_, i) => dirSlug(r, i) === parts[2]) || r.dirs[0]).headsign}` : `${kind(r)}: ${r.long || ends}`,
       desc: `${kind(r)} de Zaragoza en tiempo real: recorrido ${names.join(" ↔ ")}, ${r.dirs[0].stops.length} paradas, cuándo llega a cada poste y cuánto tarda de verdad.`,
       canonical: parts.length > 2 && parts[2].match(/^(hacia|sentido)-/) ? `${lineUrl(r)}/${parts[2]}` : lineUrl(r),
       body: `<h1>${esc(kind(r))} · ${esc(r.long)}</h1>` + r.dirs.map((d, i) => `<h2>Hacia ${esc(d.headsign)}</h2><ol>${d.stops.map((id) =>
@@ -56,7 +60,7 @@ export function pageFor(pathname) {
     if (!id) return null;
     const s = net.stops[id], rs = routesOf(id), label = s.code ? `Poste ${s.code}` : "Parada";
     return {
-      title: `${label} ${s.name} · próximos buses ${rs.map((r) => r.short).join(", ")} en Zaragoza | ${NAME}`,
+      title: `${label} · ${s.name}`,
       desc: `${label} ${s.name} (Zaragoza): ${rs.map((r) => kind(r)).join(", ")}. Tiempo real del próximo ${rs.some((r) => !r.tram) ? "bus" : "tranvía"}, horarios y cómo llegar.`,
       canonical: posteUrl(id),
       body: `<h1>${esc(label)} · ${esc(s.name)}</h1><p>Líneas que paran aquí:</p><ul>${rs.map((r) => `<li><a href="${lineUrl(r)}">${esc(kind(r))} · ${esc(r.long)}</a></li>`).join("")}</ul>`,
@@ -65,7 +69,7 @@ export function pageFor(pathname) {
   }
   // Destinos populares y barrios: qué líneas te dejan cerca, sus postes, Bizi y enlace al planificador.
   if (a === "como-llegar" && !b) return {
-    title: `Cómo llegar en bus a los sitios más visitados de Zaragoza | ${NAME}`,
+    title: "Destinos y barrios",
     desc: "Qué autobuses y tranvía te llevan a la Estación Delicias, El Pilar, Puerto Venecia, Grancasa, hospitales, campus y cada barrio de Zaragoza.",
     canonical: "/como-llegar",
     body: `<h1>Cómo llegar en bus y tranvía por Zaragoza</h1><h2>Destinos populares</h2><ul>${PLACES.map((x) => `<li><a href="/como-llegar/${x.id}">${esc(x.name)}</a></li>`).join("")}</ul>
@@ -80,7 +84,7 @@ export function pageFor(pathname) {
     const listL = (arr) => arr.map((x) => `<li><a href="${lineUrl(x.route)}">${esc(kind(x.route))} · ${esc(x.route.long)}</a> — parada <a href="${posteUrl(x.stopId)}">${esc(net.stops[x.stopId].name)}${net.stops[x.stopId].code ? ` (poste ${net.stops[x.stopId].code})` : ""}</a> a ${Math.round(x.d / 10) * 10} m</li>`).join("");
     const names = [...bus.map((x) => x.route.short).slice(0, 10), ...(tram.length ? ["tranvía"] : [])].join(", ");
     return {
-      title: isB ? `Bus en ${pl.name} (Zaragoza): líneas, paradas y Bizi | ${NAME}` : `Cómo llegar a ${pl.name} en bus · líneas ${names} | ${NAME}`,
+      title: isB ? `Bus en ${pl.name}` : `Cómo llegar a ${pl.name} en bus`,
       desc: isB ? `Líneas de bus${tram.length ? " y tranvía" : ""} que pasan por ${pl.name}, en Zaragoza: ${names}. Paradas, próximos buses en tiempo real y estaciones Bizi.`
         : `Autobuses${tram.length ? " y tranvía" : ""} que te dejan cerca de ${pl.name} (Zaragoza): ${names}. Parada más cercana de cada línea, tiempo real y Bizi.`,
       canonical: `/${a}/${b}`,
@@ -98,7 +102,7 @@ export function pageFor(pathname) {
     if (!s) return null;
     const { lines } = areaInfo(net, byStop, s.p, 300);
     return {
-      title: `Bizi ${s.num} · ${s.name}: bicis y anclajes libres ahora | ${NAME}`,
+      title: `Bizi ${s.num} · ${s.name}`,
       desc: `Estación Bizi ${s.num} (${s.name}, Zaragoza): bicis y anclajes libres en tiempo real, estaciones cercanas y buses que paran al lado.`,
       canonical: `/bizi/estacion/${biziSlug(s)}`,
       body: `<h1>Bizi ${s.num} · ${esc(s.name)}</h1><p>Bicis y anclajes libres en tiempo real (datos abiertos del Ayuntamiento de Zaragoza).</p>
@@ -108,15 +112,15 @@ export function pageFor(pathname) {
     };
   }
   const simple = {
-    lineas: ["Todas las líneas de bus y tranvía de Zaragoza", "Listado de todas las líneas de bus y tranvía de Zaragoza con su recorrido, paradas y tiempo real.",
+    lineas: ["Líneas de bus y tranvía", "Listado de todas las líneas de bus y tranvía de Zaragoza con su recorrido, paradas y tiempo real.",
       `<h1>Líneas de bus y tranvía de Zaragoza</h1><ul>${net.routes.map((r) => `<li><a href="${lineUrl(r)}">${esc(kind(r))} · ${esc(r.long)}</a></li>`).join("")}</ul>`],
-    bizi: ["Bizi Zaragoza: estaciones con bicis y anclajes libres", "Estaciones Bizi de Zaragoza en tiempo real: bicis y anclajes libres cerca de ti o de cualquier calle.",
+    bizi: ["Bizi en tiempo real", "Estaciones Bizi de Zaragoza en tiempo real: bicis y anclajes libres cerca de ti o de cualquier calle.",
       `<h1>Bizi Zaragoza en tiempo real</h1><h2>Todas las estaciones</h2><ul>${[...biziStations()].sort((x, y) => x.num - y.num).map((s) => `<li><a href="/bizi/estacion/${biziSlug(s)}">Bizi ${s.num} · ${esc(s.name)}</a></li>`).join("")}</ul>`],
-    ir: ["Cómo llegar en bus y tranvía por Zaragoza", "Planifica tu trayecto en bus y tranvía por Zaragoza: opciones con transbordo, tiempo total y hora de llegada.", "<h1>Cómo llegar en bus y tranvía por Zaragoza</h1>"],
-    cerca: ["Paradas de bus cerca de ti en Zaragoza", "Los postes de bus y tranvía más cercanos y cuándo llega el próximo, filtrando por línea.", "<h1>Paradas cerca de ti</h1>"],
-    info: ["Información, privacidad y código abierto", "Para qué sirve ZGZ Desplázate, qué datos guarda (ninguno personal), buzón de sugerencias y código abierto.", "<h1>Información</h1>"],
+    ir: ["Cómo llegar", "Planifica tu trayecto en bus y tranvía por Zaragoza: opciones con transbordo, tiempo total y hora de llegada.", "<h1>Cómo llegar en bus y tranvía por Zaragoza</h1>"],
+    cerca: ["Paradas cerca de ti", "Los postes de bus y tranvía más cercanos y cuándo llega el próximo, filtrando por línea.", "<h1>Paradas cerca de ti</h1>"],
+    info: ["Información", "Para qué sirve Desplázate Zaragoza, qué datos guarda (ninguno personal), buzón de sugerencias y código abierto.", "<h1>Información</h1>"],
   }[a];
-  if (simple) return { title: `${simple[0]} | ${NAME}`, desc: simple[1], canonical: `/${a}${a === "info" && b ? `/${b}` : ""}`, body: simple[2], noindex: a === "cerca" && parts.length > 1 };
+  if (simple) return { title: a === "info" && INFO_SECTIONS[b] ? `${INFO_SECTIONS[b]} · Información` : simple[0], desc: simple[1], canonical: `/${a}${a === "info" && b ? `/${b}` : ""}`, body: simple[2], noindex: a === "cerca" && parts.length > 1 };
   return null;
 }
 
@@ -124,16 +128,17 @@ let template = null;
 export function renderHtml(dist, pathname, origin) {
   template ||= fs.readFileSync(path.join(dist, "index.html"), "utf8");
   const pg = pageFor(pathname);
-  const p = pg || { title: `Página no encontrada | ${NAME}`, desc: HOME_DESC, canonical: "/", body: "<h1>Página no encontrada</h1><p><a href=\"/\">Ir al inicio</a></p>", noindex: true };
+  const p = pg || { title: "Página no encontrada", desc: HOME_DESC, canonical: "/", body: "<h1>Página no encontrada</h1><p><a href=\"/\">Ir al inicio</a></p>", noindex: true };
   const url = origin + p.canonical;
-  const head = `<title>${esc(p.title)}</title>
+  const title = fullTitle(p.title);
+  const head = `<title>${esc(title)}</title>
   <meta name="description" content="${esc(p.desc)}" />
   <link rel="canonical" href="${esc(url)}" />
   ${p.noindex ? '<meta name="robots" content="noindex" />' : ""}
   <meta property="og:type" content="website" />
-  <meta property="og:site_name" content="${NAME}" />
+  <meta property="og:site_name" content="${esc(SUFFIX)}" />
   <meta property="og:locale" content="es_ES" />
-  <meta property="og:title" content="${esc(p.title)}" />
+  <meta property="og:title" content="${esc(title)}" />
   <meta property="og:description" content="${esc(p.desc)}" />
   <meta property="og:url" content="${esc(url)}" />
   <meta property="og:image" content="${esc(origin)}/icons/icon-512.png" />

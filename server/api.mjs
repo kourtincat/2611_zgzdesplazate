@@ -67,11 +67,29 @@ async function geocode(text) {
 const json = (res, code, body) => { res.statusCode = code; res.setHeader("Content-Type", "application/json"); res.end(JSON.stringify(body)); };
 const readBody = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); });
 
+// Límite de peticiones por origen, sólo en memoria (no se guarda ni se registra ninguna IP): evita que alguien llene
+// el disco con sugerencias o «He subido» falsos, o use este servidor para saturar Avanza, el buscador o las rutas en bici.
+const LIMITS = [
+  [/^\/api\/feedback$/, "POST", 6, 3600e3], [/^\/api\/boarded/, "POST", 30, 3600e3], [/^\/api\/(wait|checkin|board)/, "POST", 60, 3600e3],
+  [/^\/api\/(geocode|bikeroute)$/, null, 60, 60e3], [/^\/api\/scan$/, null, 20, 60e3], [/^\/api\//, null, 240, 60e3],
+];
+const hits = new Map();
+setInterval(() => { const now = Date.now(); for (const [k, v] of hits) if (v.until < now) hits.delete(k); }, 60e3).unref?.();
+function limited(req, pathname) {
+  const rule = LIMITS.find(([re, m]) => re.test(pathname) && (!m || m === req.method));
+  if (!rule) return false;
+  const who = String(req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").split(",")[0].trim();
+  const k = `${rule[0].source}|${rule[1] || ""}|${who}`, now = Date.now(), v = hits.get(k);
+  if (!v || v.until < now) { hits.set(k, { n: 1, until: now + rule[3] }); return false; }
+  return ++v.n > rule[2];
+}
+
 export async function handleApi(req, res, next) {
   const url = new URL(req.url, "http://x");
   if (!url.pathname.startsWith("/api/")) return next?.();
   boot();
   const q = (k) => url.searchParams.get(k);
+  if (limited(req, url.pathname)) return json(res, 429, { error: "Demasiadas peticiones seguidas. Espera un momento." });
   try {
     if (url.pathname === "/api/health") return json(res, 200, healthStatus());
     if (url.pathname === "/api/arrivals") {
@@ -128,7 +146,8 @@ export async function handleApi(req, res, next) {
       if (w) return json(res, 200, updateWait(w[1], b));
       if (url.pathname === "/api/boarded") {
         const out = await recordBoarding(b);
-        if (out.pred && out.code) learnBoarding(out.line, out.code, out.pred);
+        // Una subida marcada lejos de la parada es un dato de poco rigor: se guarda (para verlo), pero no enseña al modelo.
+        if (out.pred && out.code && out.quality !== "baja") learnBoarding(out.line, out.code, out.pred);
         return json(res, 201, { ok: out.ok, id: out.id, avanzaMin: out.avanzaMin, verified: out.verified });
       }
       const u = url.pathname.match(/^\/api\/boarded\/([\w-]+)\/undo$/);

@@ -1,5 +1,5 @@
 // Ficha de poste: todas las líneas que paran, su dirección y sus tiempos (Avanza en vivo o horario).
-import { app, $, esc, go, fly, simpleTop, myPos, posteLabel, arrivals, cooled, badge, placeLabel } from "../app.js";
+import { app, $, esc, go, fly, simpleTop, myPos, posteLabel, arrivals, cooled, badge, placeLabel, setPick } from "../app.js";
 import { plan } from "../planner.js";
 import { setPostes, setNetwork } from "../map.js";
 import { haversine } from "../geo.js";
@@ -35,6 +35,8 @@ export default {
     // Sus líneas resaltadas (el resto de la red atenuada) para ver por dónde pasan.
     setNetwork(app.map, net, new Set(net.byStop[id].map((x) => x.route.id)), true, 0.05);
     this.center();
+    // El poste sirve para explorarlo o para empezar o acabar un trayecto en él: «Empezar aquí» / «Ir aquí».
+    setPick(st.p, st.code ? `Poste ${st.code} · ${st.name}` : st.name, { own: true });
     $("sheet-body").onclick = (e) => {
       if (e.target.closest("#poste-fav")) { const on = toggleFav({ t: "poste", id }); e.target.closest("#poste-fav").outerHTML = starBtn(on); return; }
       const row = e.target.closest(".lt-row");

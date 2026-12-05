@@ -1,18 +1,22 @@
 // Indicar a dónde voy: origen (GPS, mapa o buscador) -> "Selecciona a dónde vas" -> opciones con hasta 1 transbordo.
-import { app, $, esc, go, back, fly, fitTo, simpleTop, locate, badge, posteLabel, arrivals, snap } from "../app.js";
+import { app, $, esc, go, back, fly, fitTo, fitPoints, simpleTop, locate, badge, posteLabel, arrivals, snap } from "../app.js";
 import { plan } from "../planner.js";
 import { routesNear } from "../network.js";
 import { setNetwork, setMarker, setData, fc, line, setPostes } from "../map.js";
 import { fmtClock } from "../prediction.js";
 import { PLACES, DISTRICTS } from "../places.js";
 import { setPlaces, showLayers } from "../map.js";
-import { showBizi, biziTrip, withBikeRoute, BIZI } from "../bizi.js";
+import { showBizi, biziTrip, withBikeRoute, loadBizi, biziClass, BIZI, OK } from "../bizi.js";
 import { haversine } from "../geo.js";
 
 const WALK = 1.2, DETOUR = 1.3;
 const walkMin = (d) => Math.max(1, Math.round((d * DETOUR) / WALK / 60));
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 // Identificador estable de una opción de bus para la URL: sus líneas («35», «35-23» con transbordo).
+// Chip de estación en la tarjeta de opción: nº, nombre y bicis (salida) o anclajes (llegada).
+const bzChip = (s, need) => `<span class="bz-chip ${s[need] < OK ? "low" : ""}"><b>${s.num}</b> ${esc(s.name)} · <b>${s[need]}</b> ${need === "bikes" ? "bicis" : "anclajes"}</span>`;
+const skippedNote = (k, need) => (k ? `<span class="meta bz-skip">La más cercana, Bizi ${k.s.num} (${Math.round(k.d / 10) * 10} m), tiene ahora ${k.why}: te llevamos a esta.</span>` : "");
+const secNow = () => { const n = new Date(); return n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(); };
 const viaOf = (o) => o.legs.map((l) => l.route.short.toLowerCase()).join("-");
 const fmtKm = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
@@ -137,44 +141,68 @@ export default {
     box.innerHTML = `<div class="opt bizi-opt" data-bizi role="button" tabindex="0">
       <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · en Bizi</span></div>
       <div class="opt-legs">🚶 ${walkMin(o.walkA)}' <span class="leg">${badge(BIZI, "xs")}<small>${Math.round(o.ride / 60)}'</small></span> 🚶 ${walkMin(o.walkB)}'</div>
-      <div class="meta">De la estación <b>${o.from.num} · ${esc(o.from.name)}</b> (${o.from.bikes} bicis) a la <b>${o.to.num} · ${esc(o.to.name)}</b> (${o.to.docks} anclajes)</div>
+      <div class="bz-pair">${bzChip(o.from, "bikes")}<span aria-hidden="true">→</span>${bzChip(o.to, "docks")}</div>
       <div class="opt-foot"><button class="opt-go" data-bizi>Ver ruta →</button></div></div>`;
   },
 
-  // Detalle Bizi: estaciones elegidas (en la URL), disponibilidad ahora y ruta en bici por calles (carril bici si lo hay).
+  // Detalle Bizi: estaciones elegidas (en la URL), disponibilidad en vivo (cada minuto) y ruta en bici por calles.
   async renderBiziDetail(chips) {
     const p = app.params, body = $("sheet-body");
     body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button><p class="meta">Calculando la ruta en bici…</p>`;
     let o = await biziTrip(p.origin.p, p.dest.p, p.bz);
     if (app.view !== this || app.params !== p) return;
-    if (!o) { body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button><p class="meta">Ahora no hay estaciones Bizi útiles para este trayecto.</p>`; return; }
+    if (!o) { body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button><p class="meta">Ahora no hay estaciones Bizi con bicis y anclajes libres cerca de este trayecto.</p>`; return; }
     o = await withBikeRoute(o);
     if (app.view !== this || app.params !== p) return;
     this.bizi = o;
-    const warnA = !o.from.on || o.from.bikes === 0 ? `<div class="banner">Ahora no quedan bicis en esta estación: vuelve a la lista para otra.</div>` : "";
-    const warnB = !o.to.on || o.to.docks === 0 ? `<div class="banner">Ahora no hay anclajes libres en la de llegada.</div>` : "";
     const streets = o.route?.streets?.length
       ? `<ol class="bz-streets">${o.route.streets.map((s) => `<li class="${/carril bici/.test(s.name) ? "lane" : s.push ? "push" : ""}"><b>${esc(s.name)}</b><span class="meta">${fmtKm(s.m)}</span></li>`).join("")}</ol>`
       : `<p class="meta">No se ha podido calcular la ruta por calles; en el mapa, la línea recta entre estaciones.</p>`;
-    const st = (s) => `<b>Bizi ${s.num} · ${esc(s.name)}</b>`;
     body.innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button>
       <h3 class="step-title">≈ ${Math.round(o.total / 60)} min en Bizi · llegas ~${fmtClock(o.arrive)}</h3>
+      <div id="bz-better"></div>
       <ol class="itinerary">
-        <li class="st-walk">🚶 Anda ${walkMin(o.walkA)} min (${Math.round(o.walkA * DETOUR)} m) hasta la estación ${st(o.from)}
-          <span class="meta"><b class="live">${o.from.bikes}</b> bicis disponibles ahora</span>${warnA}</li>
+        <li class="st-walk">🚶 Anda ${walkMin(o.walkA)} min (${Math.round(o.walkA * DETOUR)} m) hasta la estación
+          <div id="bz-from"></div>${skippedNote(o.skippedA, "bikes")}</li>
         <li class="st-ride bz-ride"><div>${badge(BIZI)} <b>Pedalea ≈ ${Math.round(o.ride / 60)} min · ${fmtKm(o.rideM)}</b></div>
           <span class="meta">Por:</span>${streets}</li>
-        <li class="st-walk">🅿 Deja la bici en ${st(o.to)} <span class="meta"><b class="live">${o.to.docks}</b> anclajes libres ahora</span>${warnB}</li>
+        <li class="st-walk">🅿 Deja la bici en <div id="bz-to"></div>${skippedNote(o.skippedB, "docks")}</li>
         <li class="st-walk">🚶 Anda ${walkMin(o.walkB)} min hasta <b>${esc(p.dest.label)}</b></li></ol>
+      <p class="meta" id="bz-upd"></p>
       <p class="meta">Ruta en bici: OpenStreetMap (OSRM, perfil bici: prefiere carriles bici y calles tranquilas). Disponibilidad: Bizi Zaragoza, en vivo.</p>`;
+    this.paintBiziLive(o);
     this.drawBizi(o);
+    // Disponibilidad al día mientras miras la ruta: si la estación se queda sin bicis (o anclajes), se avisa y se propone otra.
+    clearInterval(this.bzTimer);
+    this.bzTimer = setInterval(async () => {
+      if (app.view !== this || app.params !== p) return clearInterval(this.bzTimer);
+      await loadBizi(true);
+      const now = await biziTrip(p.origin.p, p.dest.p, p.bz);
+      if (now && app.view === this && app.params === p) { this.bizi = { ...this.bizi, from: now.from, to: now.to, better: now.better }; this.paintBiziLive(this.bizi); this.drawBizi(this.bizi, false); }
+    }, 60000);
   },
-  drawBizi(o) {
+  // Fichas de las dos estaciones con bicis/anclajes ahora, y aviso con alternativa si ya no tienen suficientes.
+  paintBiziLive(o) {
+    const card = (s, need) => `<div class="bz-live ${s.on && s[need] >= OK ? "" : s.on && s[need] > 0 ? "low" : "none"}">
+      <span class="bz-ico ${biziClass(s)}">${s.on ? s[need] : "×"}</span>
+      <span class="rr-main"><b>Bizi ${s.num} · ${esc(s.name)}</b>
+      <span class="meta">${!s.on ? "fuera de servicio" : need === "bikes" ? `<b>${s.bikes}</b> bici${s.bikes === 1 ? "" : "s"} disponible${s.bikes === 1 ? "" : "s"} ahora` : `<b>${s.docks}</b> anclaje${s.docks === 1 ? "" : "s"} libre${s.docks === 1 ? "" : "s"} ahora`}${s.on && s[need] > 0 && s[need] < OK ? " · pocas: pueden acabarse" : ""}</span></span></div>`;
+    if ($("bz-from")) $("bz-from").innerHTML = card(o.from, "bikes");
+    if ($("bz-to")) $("bz-to").innerHTML = card(o.to, "docks");
+    const b = o.better, box = $("bz-better");
+    if (box) box.innerHTML = b ? `<div class="banner bz-alt">Ahora ${!o.from.on || o.from.bikes < OK ? `la estación ${o.from.num} tiene ${o.from.on ? o.from.bikes : 0} bicis` : `la ${o.to.num} tiene ${o.to.on ? o.to.docks : 0} anclajes libres`}.
+      <button class="opt-go" data-bz-switch="${b.from.num}-${b.to.num}">Ir por Bizi ${b.from.num} (${b.from.bikes} bicis) → ${b.to.num} (${b.to.docks} anclajes)</button></div>` : "";
+    if ($("bz-upd")) $("bz-upd").textContent = `Disponibilidad actualizada a las ${fmtClock(secNow())} · se actualiza cada minuto`;
+  },
+  drawBizi(o, refit = true) {
     const p = app.params, ride = o.route?.coords || [o.from.p, o.to.p];
     setData(app.map, "plan", fc([line([p.origin.p, o.from.p], { kind: "walk" }), line(ride, { kind: "ride", color: BIZI.color }), line([o.to.p, p.dest.p], { kind: "walk" })]));
-    setPostes(app.map, [o.from, o.to].map((s) => ({ id: `bz${s.num}`, p: s.p, label: `Bizi ${s.num}` })));
-    const lo = [p.origin.p[0], p.dest.p[0], ...ride.map((c) => c[0])], la = [p.origin.p[1], p.dest.p[1], ...ride.map((c) => c[1])];
-    fitTo([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], { maxZoom: 16 });
+    // En el mapa, cada estación con lo que importa: bicis al salir, anclajes al llegar.
+    setPostes(app.map, [
+      { id: `bz${o.from.num}`, p: o.from.p, label: `Bizi ${o.from.num} · ${o.from.on ? o.from.bikes : 0} bicis` },
+      { id: `bz${o.to.num}`, p: o.to.p, label: `Bizi ${o.to.num} · ${o.to.on ? o.to.docks : 0} anclajes` },
+    ]);
+    if (refit) fitPoints([p.origin.p, p.dest.p, ...ride], { maxZoom: 16 });
   },
 
   renderDetail(chips) {
@@ -215,6 +243,8 @@ export default {
     }
     feats.push(line([prev, p.dest.p], { kind: "walk" }));
     setData(app.map, "plan", fc(feats));
+    // Encuadre del recorrido entero (no sólo origen y destino): el bus puede dar un rodeo fuera de esa caja.
+    fitPoints(feats.flatMap((x) => x.geometry.coordinates));
     setPostes(app.map, o.legs.flatMap((l) => { const d = l.route.dirs[l.dirIdx]; return [d.stops[l.from], d.stops[l.to]]; })
       .map((id) => ({ id, p: net.stops[id].p, label: net.stops[id].name })));
   },
@@ -227,6 +257,8 @@ export default {
     if (res) { const r = this.results[+res.dataset.res]; return this.set(this.stage === "origin" ? "origin" : this.stage === "dest" ? "dest" : "dest", { p: r.p, label: r.title }); }
     const edit = t.closest("[data-edit]");
     if (edit) { const k = edit.dataset.edit; return this.step({ [k]: null, sel: null, via: null, bz: null, sube: null, baja: null }); }
+    const sw = t.closest("[data-bz-switch]");
+    if (sw) { const [x, y] = sw.dataset.bzSwitch.split("-").map(Number); return this.step({ sel: "bizi", bz: [x, y], via: null, sube: null, baja: null }); }
     const bz = t.closest("[data-bizi]");
     if (bz && this.bizi) return this.step({ sel: "bizi", bz: [this.bizi.from.num, this.bizi.to.num], via: null, sube: null, baja: null });
     const opt = t.closest("[data-opt]");
@@ -261,5 +293,5 @@ export default {
     if (p.origin && p.dest) this.render();
     else if (p.origin) fly({ center: p.origin.p, zoom: 14.5 });
   },
-  leave() { setMarker(app.map, "A", null); setMarker(app.map, "B", null); this.showPickers(false); },
+  leave() { clearInterval(this.bzTimer); setMarker(app.map, "A", null); setMarker(app.map, "B", null); this.showPickers(false); },
 };

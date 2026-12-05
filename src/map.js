@@ -175,10 +175,11 @@ export function setNetwork(map, net, near = null, visible = true, dim = 0.08) {
     line(d.shape, { id: r.id, color: r.color, op: !near ? 0.35 : near.has(r.id) ? 0.9 : dim })))));
 }
 
-// Línea: todos los sentidos dibujados en paralelo (offset) y el activo resaltado.
+// Línea: todos los sentidos a la vez y el activo resaltado. El activo va centrado en la calle, donde están sus paradas y
+// sus buses (si se desplazara, quedarían en el borde); el otro sentido se aparta a un lado para no pisarlo.
 export function setLine(map, route, geoms, activeIdx, { onlyActive = false } = {}) {
   setData(map, "sel", fc(geoms.map((g, i) => (onlyActive && i !== activeIdx ? null : line(g.coords, {
-    color: route.color, text: route.text, active: i === activeIdx, off: geoms.length > 1 && !onlyActive ? (i === 0 ? -4 : 4) : 0,
+    color: route.color, text: route.text, active: i === activeIdx, off: geoms.length > 1 && !onlyActive && i !== activeIdx ? 10 : 0,
   }))).filter(Boolean)));
 }
 

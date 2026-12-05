@@ -38,6 +38,12 @@ systemctl daemon-reload && systemctl enable zgz-desplazate && systemctl restart 
 cat > /etc/caddy/sites/zgz-desplazate.caddy <<CADDY
 $SITE {
 	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Frame-Options "DENY"
+		Permissions-Policy "geolocation=(self), camera=(), microphone=()"
+		-Server
+	}
 	reverse_proxy 127.0.0.1:8080
 }
 CADDY

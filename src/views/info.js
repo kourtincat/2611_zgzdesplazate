@@ -18,8 +18,9 @@ export default {
         <p><b>He subido</b> sirve para construir entre todos un mapa urbano del servicio real. Cuando avisas de que has subido, se guarda de forma anónima
         dónde, a qué hora y qué tiempo anunciaba Avanza en ese momento. Con las subidas de muchos usuarios se ve en qué paradas y a qué horas
         se acierta o se falla. Así se pueden corregir los tiempos de espera y conocer la cadencia real de cada línea, y la previsión mejora para todos.</p>
-        <p class="meta">Proyecto no oficial: no tiene relación con Avanza ni con el Ayuntamiento. Se realiza como parte de un ejercicio de investigación
-        y mejora de productos relacionados con la movilidad urbana.</p></details>
+        <p>Es un proyecto personal de <b>investigación y desarrollo profesional</b> sobre productos de movilidad urbana, encabezado por
+        <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">Fleur Courtin</a>: diseño de producto, experiencia de usuario y desarrollo, de principio a fin.</p>
+        <p class="meta">Proyecto no oficial: no tiene relación con Avanza ni con el Ayuntamiento de Zaragoza.</p></details>
 
       <details ${open("privacidad")} data-k="privacidad"><summary>Privacidad</summary>
         <p><b>No hay cuentas, ni cookies, ni publicidad, ni analíticas de terceros.</b> No guardamos tu nombre, tu correo, tu IP ni tu recorrido.</p>
@@ -56,7 +57,8 @@ export default {
         <a href="https://www.transportes.gob.es/" target="_blank" rel="noopener">Ministerio de Transportes y Movilidad Sostenible</a>.</p>
         <p>Tiempos en vivo: webs públicas de Avanza Zaragoza. Bizi: datos abiertos del Ayuntamiento de Zaragoza.</p>
         <p>Mapa: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Buscador: Photon (komoot).</p>
-        <p class="operated">Operated by <a href="https://github.com/kourtincat" target="_blank" rel="noopener">kourtin</a></p></details>
+        <p class="operated">Operated by <a class="kourtin" href="https://kourtin.com" target="_blank" rel="noopener">kourtin<span>.</span></a>
+          <span class="op-links"><a href="${REPO}" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">LinkedIn</a></span></p></details>
     </div>`;
     $("sheet-body").onclick = (e) => this.onClick(e);
     for (const d of document.querySelectorAll(".info details")) d.addEventListener("toggle", () => { if (d.open) { app.params.section = d.dataset.k; history.replaceState(history.state, "", `/info/${d.dataset.k}`); } });

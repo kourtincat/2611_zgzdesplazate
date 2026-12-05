@@ -1,6 +1,6 @@
 // Voy en Bizi: estaciones cerca de mí, de una dirección escrita o de un punto tocado en el mapa,
 // con bicis y anclajes libres en vivo (se refresca cada 60 s).
-import { app, $, esc, simpleTop, locate, myPos, syncUrl, fly, fitTo, setPick } from "../app.js";
+import { app, $, esc, simpleTop, locate, myPos, syncUrl, fly, fitTo, setPick, withSuffix } from "../app.js";
 import { setMarker, setBizi } from "../map.js";
 import { loadBizi, showBizi, biziClass, biziPopup, biziLegend } from "../bizi.js";
 import { slugify } from "../near.js";
@@ -63,7 +63,7 @@ export default {
   // Estación elegida: ficha arriba, URL propia (/bizi/estacion/127-navarra-rioja) y el mapa en ella.
   pickStation(s) {
     Object.assign(app.params, { station: s.num, stationSlug: slugify(s.name) });
-    syncUrl(); document.title = `Bizi ${s.num} · ${s.name} | ZGZ Desplázate`;
+    syncUrl(); document.title = withSuffix(`Bizi ${s.num} · ${s.name}`);
     this.shown = false;
     this.paintStation();
     $("sheet-body").scrollTo({ top: 0, behavior: "smooth" });
@@ -76,7 +76,7 @@ export default {
     box.innerHTML = `<div class="bz-card"><span class="bz-ico big ${biziClass(s)}">${s.on ? s.bikes : "×"}</span>
       <span class="rr-main"><small class="label">Estación Bizi ${s.num}</small><b>${esc(s.name)}</b>
       <span class="meta">${s.on ? `<b>${s.bikes}</b> bicis · <b>${s.docks}</b> anclajes libres ahora` : "fuera de servicio"}</span></span></div>`;
-    document.title = `Bizi ${s.num} · ${s.name} | ZGZ Desplázate`;
+    document.title = withSuffix(`Bizi ${s.num} · ${s.name}`);
     if (!this.shown) { this.shown = true; fly({ center: s.p, zoom: 16.5, pitch: 0 }); biziPopup(s); }
   },
   bindSearch() {

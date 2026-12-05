@@ -348,8 +348,8 @@ export default {
       const ride = (d.offsets[this.dest] - d.offsets[u]) * f, stops = this.dest - u, destId = d.stops[this.dest];
       const t = this.toPlan, walkEnd = t && !t.second && t.endWalk != null ? walkSec(t.endWalk) : 0;
       const arrive = onBoard ? nowSec + Math.max(0, d.offsets[this.dest] - posT) + walkEnd : wait != null ? nowSec + wait + ride + walkEnd : null;
-      ts.innerHTML = `<div class="jr-row jr-tap" data-locate="dest" role="button" tabindex="0" aria-label="Ver en el mapa dónde bajas"><span class="tag">DÓNDE BAJAS</span>
-        <span class="jr-main"><b>${esc(net.stops[destId].name)}</b>
+      ts.innerHTML = `<div class="jr-row jr-tap" data-locate="dest" role="button" tabindex="0" aria-label="Ver en el mapa dónde bajas">
+        <span class="jr-main"><span class="tag">DÓNDE BAJAS</span><b>${esc(net.stops[destId].name)}</b>
           <span class="meta">${posteLabel(net, destId)} · ${stops} parada${stops > 1 ? "s" : ""} · ≈ ${Math.max(1, Math.round(ride / 60))} min en ${vehicle(r)}${walkEnd ? ` + ${walkMin(t.endWalk)} a pie` : ""}${f !== 1 ? ` · ritmo ×${f.toFixed(2)}` : ""}</span></span>
         <span class="jr-arr"><b>${arrive != null ? `~${fmtClock(arrive)}` : "—"}</b><small>${walkEnd ? "en tu destino" : "llegada"}</small></span></div>`;
     }

@@ -42,31 +42,46 @@ export function onBiziClick(f) {
 // Trayecto en Bizi de estación a estación (como una línea más): andar ≤ 600 m a una estación con bicis,
 // pedalear (≈ 15 km/h, la calle no es recta) hasta otra con anclajes libres a ≤ 600 m del destino y andar.
 // Sólo si compensa: más de 800 m en línea recta. null si no hay estaciones útiles.
-const WALK = 1.2, DETOUR = 1.3, BIKE = 4.2, UNLOCK = 60, DOCK = 30, NEAR = 600;
-// fixed = [nº estación de salida, nº de llegada] (elegidas antes y guardadas en la URL): se usan esas.
+const WALK = 1.2, DETOUR = 1.3, BIKE = 4.2, UNLOCK = 60, DOCK = 30, NEAR = 700;
+// Margen: una estación con 1-2 bicis (o anclajes) puede quedarse a 0 mientras llegas. Se prefiere la más cercana
+// que tenga al menos OK; si no hay ninguna así, la más cercana con alguna.
+export const OK = 3;
+const nowSec = () => { const n = new Date(); return n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(); };
+const walkT = (m) => (m * DETOUR) / WALK;
+
+// Elige estación junto a un punto según lo que necesitas ahí: «bikes» al salir, «docks» al llegar.
+// Devuelve la elegida y, si la más cercana no valía (sin bicis/anclajes suficientes o fuera de servicio), cuál era y por qué.
+function pickStation(list, p, need, exclude = null) {
+  const near = list.filter((s) => s.id !== exclude).map((s) => ({ s, d: dist(s.p, p) })).filter((x) => x.d <= NEAR).sort((a, b) => a.d - b.d);
+  const has = (x) => x.s.on && x.s[need] > 0;
+  const pick = near.find((x) => has(x) && x.s[need] >= OK) || near.find(has);
+  if (!pick) return null;
+  const closest = near[0];
+  const skipped = closest && closest.s.id !== pick.s.id ? { s: closest.s, d: closest.d, why: !closest.s.on ? "fuera de servicio" : `${closest.s[need]} ${need === "bikes" ? "bici" : "anclaje"}${closest.s[need] === 1 ? "" : "s"}` } : null;
+  return { ...pick, skipped, low: pick.s[need] < OK };
+}
+const trip = (a, b, origin, dest) => {
+  const rideM = dist(a.s.p, b.s.p) * DETOUR, ride = rideM / BIKE, total = walkT(a.d) + UNLOCK + ride + DOCK + walkT(b.d);
+  return { total, ride, rideM, walkA: a.d, walkB: b.d, from: a.s, to: b.s, skippedA: a.skipped || null, skippedB: b.skipped || null,
+    lowA: a.s.bikes < OK, lowB: b.s.docks < OK, arrive: nowSec() + total };
+};
+
+// Trayecto en Bizi de estación a estación (como una línea más). fixed = [nº salida, nº llegada] de la URL: se usan
+// esas estaciones, pero si ya no tienen bicis/anclajes suficientes se indica la alternativa (better).
 export async function biziTrip(origin, dest, fixed = null) {
   const list = await loadBizi();
+  const A = pickStation(list, origin, "bikes"), B = A && pickStation(list, dest, "docks", A.s.id);
   if (fixed) {
-    const a = list.find((s) => s.num === fixed[0]), b = list.find((s) => s.num === fixed[1]);
+    const a = list.find((x) => x.num === fixed[0]), b = list.find((x) => x.num === fixed[1]);
     if (a && b) {
-      const da = dist(a.p, origin), db = dist(b.p, dest), rideM = dist(a.p, b.p) * DETOUR, ride = rideM / BIKE;
-      const n = new Date(), total = (da * DETOUR) / WALK + UNLOCK + ride + DOCK + (db * DETOUR) / WALK;
-      return { total, ride, rideM, walkA: da, walkB: db, from: a, to: b, arrive: n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds() + total };
+      const o = trip({ s: a, d: dist(a.p, origin) }, { s: b, d: dist(b.p, dest) }, origin, dest);
+      const okNow = a.on && a.bikes >= OK && b.on && b.docks >= OK;
+      if (!okNow && A && B && (A.s.id !== a.id || B.s.id !== b.id)) o.better = trip(A, B, origin, dest);
+      return o;
     }
   }
-  if (dist(origin, dest) < 800) return null;
-  const A = list.filter((s) => s.on && s.bikes > 0).map((s) => ({ s, d: dist(s.p, origin) })).filter((x) => x.d <= NEAR).sort((a, b) => a.d - b.d).slice(0, 6);
-  const B = list.filter((s) => s.on && s.docks > 0).map((s) => ({ s, d: dist(s.p, dest) })).filter((x) => x.d <= NEAR).sort((a, b) => a.d - b.d).slice(0, 6);
-  let best = null;
-  for (const a of A) for (const b of B) {
-    if (a.s.id === b.s.id) continue;
-    const rideM = dist(a.s.p, b.s.p) * DETOUR, ride = rideM / BIKE;
-    const total = (a.d * DETOUR) / WALK + UNLOCK + ride + DOCK + (b.d * DETOUR) / WALK;
-    if (!best || total < best.total) best = { total, ride, rideM, walkA: a.d, walkB: b.d, from: a.s, to: b.s };
-  }
-  if (!best) return null;
-  const n = new Date(), nowSec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
-  return { ...best, arrive: nowSec + best.total };
+  if (dist(origin, dest) < 800 || !A || !B) return null;
+  return trip(A, B, origin, dest);
 }
 
 // Ruta real en bici entre las dos estaciones (servidor → OSRM, prefiere carriles bici). Ajusta tiempos del trayecto.

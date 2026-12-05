@@ -57,21 +57,42 @@ function enter(name, params, mode = "push") {
   record(name, app.params);
 }
 
-// Título de la pestaña (y del historial) según la pantalla.
-function pageTitle(name, p) {
-  const net = app.net, T = "ZGZ Desplázate";
-  if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; return `${s.code ? `Poste ${s.code} · ` : ""}${s.name} | ${T}`; }
-  if (name === "route" && net.byId[p.routeId]) { const r = net.byId[p.routeId]; return `${r.tram ? "Tranvía" : `Línea ${r.short}`} → ${r.dirs[p.dirIdx || 0].headsign} | ${T}`; }
-  if (name === "place" && p.kind === "place") return `Cómo llegar a ${PLACES.find((x) => x.id === p.id)?.name || "destino"} en bus | ${T}`;
-  if (name === "place" && p.kind === "barrio") return `Bus en ${DISTRICTS.find((x) => slug(x.name) === p.id)?.name || "barrio"} | ${T}`;
-  if (name === "bizi" && p.station) return `Bizi ${p.station} | ${T}`;
-  return { place: `Destinos y barrios | ${T}`, explore: `Líneas | ${T}`, plan: `Cómo llegar | ${T}`, bizi: `Bizi | ${T}`, find: `Cerca de mí | ${T}`, info: `Información | ${T}` }[name] || T;
+// Título de la pestaña (y del historial y al compartir): el estado de la pantalla + la marca.
+//   «Línea 35 → Parque Goya · Desplázate Zaragoza | by kourtin». Igual en el servidor (server/seo.mjs).
+export const TITLE_SUFFIX = "Desplázate Zaragoza | by kourtin";
+export const withSuffix = (state) => (state ? `${state} · ${TITLE_SUFFIX}` : TITLE_SUFFIX);
+const INFO_SECTIONS = { "para-que": "Para qué sirve", privacidad: "Privacidad", sugerencias: "Buzón de sugerencias", "codigo-abierto": "Código abierto", "como-funciona": "Cómo calcula los tiempos", instalar: "Instalar en el móvil", datos: "Datos y créditos" };
+function pageState(name, p) {
+  const net = app.net, code = (id) => net.stops[id]?.code;
+  if (name === "menu") return "Bus, tranvía y Bizi en tiempo real";
+  if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; return `${s.code ? `Poste ${s.code} · ` : ""}${s.name}`; }
+  if (name === "route" && net.byId[p.routeId]) {
+    const r = net.byId[p.routeId], d = r.dirs[p.dirIdx || 0], line = `${r.tram ? "Tranvía" : `Línea ${r.short}`} → ${d.headsign}`;
+    if (p.board == null) return line;
+    const a = d.stops[p.board], b = p.dest != null ? d.stops[p.dest] : null, lab = (id) => (code(id) ? `poste ${code(id)}` : net.stops[id].name);
+    return `${line} · ${p.to?.label ? `a ${p.to.label}` : b ? `de ${lab(a)} a ${lab(b)}` : `desde ${lab(a)}`}`;
+  }
+  if (name === "plan") {
+    if (!p.dest) return p.origin ? `Cómo llegar desde ${p.origin.label}` : "Cómo llegar";
+    const how = p.sel === "bizi" ? " en Bizi" : p.via ? ` en ${p.via.split("-").map((x) => x.toUpperCase()).join(" + ")}` : "";
+    return `Cómo llegar a ${p.dest.label}${how}`;
+  }
+  if (name === "place" && p.kind === "place") return `Cómo llegar a ${PLACES.find((x) => x.id === p.id)?.name || "destino"} en bus`;
+  if (name === "place" && p.kind === "barrio") return `Bus en ${DISTRICTS.find((x) => slug(x.name) === p.id)?.name || "barrio"}`;
+  if (name === "place") return "Destinos y barrios";
+  if (name === "bizi") return p.station ? `Bizi ${p.station}` : p.point ? "Bizi cerca" : "Bizi en tiempo real";
+  if (name === "find") return p.line ? `Línea ${p.line} cerca de ti` : "Paradas cerca de ti";
+  if (name === "explore") return "Líneas de bus y tranvía";
+  if (name === "info") return p.section && INFO_SECTIONS[p.section] ? `${INFO_SECTIONS[p.section]} · Información` : "Información";
+  return "";
 }
+const pageTitle = (name, p) => withSuffix(pageState(name, p));
 
 // Las vistas cambian app.params sobre la marcha (sentido, parada elegida…): esto actualiza la URL sin apilar.
 export function syncUrl() {
   if (!app.view) return;
   history.replaceState({ ...(history.state || { n: 0 }), view: app.view.name, params: plain(app.params) }, "", toUrl(app.view.name, app.params));
+  document.title = pageTitle(app.view.name, app.params); // el título sigue al estado (parada elegida, destino…)
   record(app.view.name, app.params);
 }
 const plain = (p) => { try { return structuredClone(p); } catch { return {}; } };
@@ -255,8 +276,16 @@ export function fly(opts) {
   const v = visible();
   app.map.flyTo({ ...opts, offset: [(v.left - v.right) / 2, (v.top - v.bottom) / 2] });
 }
+// Encuadre: la zona visible (sin el panel) más un margen para que los marcadores A/B y sus nombres no queden en el borde.
 export function fitTo(bounds, opts = {}) {
-  app.map.fitBounds(bounds, { pitch: 0, bearing: 0, maxZoom: 16.5, ...opts, padding: visible() });
+  const v = visible(), m = innerWidth >= 900 ? 60 : 36;
+  app.map.fitBounds(bounds, { pitch: 0, bearing: 0, maxZoom: 16.5, ...opts, padding: { top: v.top + m, bottom: v.bottom + m, left: v.left + m, right: v.right + m } });
+}
+// Encuadrar todos los puntos de una lista de coordenadas [lon, lat].
+export function fitPoints(pts, opts = {}) {
+  if (!pts.length) return;
+  const lo = pts.map((p) => p[0]), la = pts.map((p) => p[1]);
+  fitTo([[Math.min(...lo), Math.min(...la)], [Math.max(...lo), Math.max(...la)]], opts);
 }
 export function initSheet() {
   const sheet = $("sheet"), grip = $("grip-zone");
@@ -296,19 +325,21 @@ export function toggleSheet() {
 // ---------- Punto tocado en el mapa ----------
 // Por defecto ofrece «Empezar aquí» (origen de un trayecto). Si ya estás mirando un poste o tu parada de una línea,
 // la vista lo cambia por «Quiero ir aquí» (pickGo): el punto pasa a ser el destino desde ese poste.
-export function setPick(p, label = null) {
-  app.pick = p ? { p, label } : null;
-  setMarker(app.map, "pick", p, { className: "pin" });
-  // Dos botones: «Empezar aquí» (blanco, origen) e «Ir aquí» (amarillo, destino). Mirando un poste o tu parada
-  // de una línea sólo tiene sentido el destino: «Quiero ir aquí».
-  const ctx = !!(p && app.view?.pickGo && app.view.canPickGo?.() !== false);
+// own: el punto es el propio poste que estás mirando (no un toque en el mapa): se ofrecen los dos botones normales,
+// para usar ese poste como salida o como destino de un trayecto. Sin marcador, que el poste ya se ve resaltado.
+export function setPick(p, label = null, { own = false } = {}) {
+  app.pick = p ? { p, label, own } : null;
+  setMarker(app.map, "pick", own ? null : p, { className: "pin" });
+  // Dos botones: «Empezar aquí» (blanco, origen) e «Ir aquí» (amarillo, destino). Al tocar el mapa mirando un poste o
+  // tu parada de una línea sólo tiene sentido el destino desde ahí: «Quiero ir aquí».
+  const ctx = !!(p && !own && app.view?.pickGo && app.view.canPickGo?.() !== false);
   $("pick-bar").hidden = !p;
   $("start-here").hidden = ctx;
   $("go-here").textContent = ctx ? "Quiero ir aquí →" : "Ir aquí →";
 }
 export function usePick(as = "origin") {
   const k = app.pick; if (!k) return;
-  if (app.view?.pickGo && app.view.canPickGo?.() !== false) { setPick(null); return app.view.pickGo(k); }
+  if (!k.own && app.view?.pickGo && app.view.canPickGo?.() !== false) { setPick(null); return app.view.pickGo(k); }
   const pt = { p: k.p, label: k.label && k.label !== "Punto elegido" ? k.label : placeLabel(app.net, k.p) };
   if (as === "origin") return go("plan", { origin: pt });
   // Ir aquí: desde tu ubicación si la tenemos (resultados directos); si no, el plan pide el origen.
