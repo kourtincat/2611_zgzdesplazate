@@ -140,4 +140,6 @@ línea y poste, frecuencias, incidencias y uso de la app (subidas y bajadas sól
 - Mapa: © OpenStreetMap contributors, OpenMapTiles, OpenFreeMap. Buscador: Photon (komoot). Bizi: datos abiertos del Ayuntamiento de Zaragoza.
 
 ## Licencia
-Código bajo licencia MIT (ver `LICENSE`). Los datos de transporte pertenecen a sus titulares.
+Código bajo licencia MIT (ver `LICENSE`). La interpretación de las alteraciones (`incidencias/`) y los datos abiertos
+exportados se publican bajo [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es): se pueden reutilizar citando
+«Desplázate Zaragoza (kourtin)». Los datos de transporte y los avisos originales pertenecen a sus titulares.

@@ -23,3 +23,8 @@ items[<url del aviso>] = {
 Los `headsign` y los id de parada son los de `public/data/network.json`.
 `node scripts/incidencias.mjs` lista los avisos vigentes y las paradas de cada línea afectada;
 `node scripts/incidencias.mjs --check` valida el fichero (obligatorio antes de hacer push).
+
+## Licencia
+Esta interpretación (no el código del repositorio, que es MIT) se publica bajo
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.es): reutilízala citando «Desplázate Zaragoza (kourtin)».
+Los avisos y planos originales son de Avanza Zaragoza.

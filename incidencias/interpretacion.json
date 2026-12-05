@@ -1,5 +1,6 @@
 {
-  "updated": "2026-12-05T18:00:00+01:00",
+  "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
+  "updated": "2026-12-05T21:30:00+01:00",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -75,6 +76,183 @@
               "Echegaray y Caballero / Puente del Pilar"
             ]
           }
+        },
+        "21": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: desde el miércoles 9 de diciembre la 21 deja de pasar por Paseo Independencia y el tramo del Coso junto al Teatro Principal.",
+          "dirs": {
+            "Miralbueno": "Desde San Vicente de Paúl sigue por el Coso, Plaza San Miguel, Paseo La Mina y Constitución hasta Paseo Pamplona.",
+            "Barrio Jesús": "Desde Plaza Paraíso va por Constitución, Paseo La Mina, Plaza San Miguel y Espartero hasta el Coso, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Miralbueno": [
+              "17005",
+              "17335"
+            ],
+            "Barrio Jesús": [
+              "17337",
+              "17004"
+            ]
+          },
+          "provisional": {
+            "Miralbueno": [
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ],
+            "Barrio Jesús": [
+              "Constitución / Patio de la Infanta",
+              "Paseo La Mina / Centro de Mayores"
+            ]
+          }
+        },
+        "22": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: desde el miércoles 9 de diciembre la 22 deja de pasar por Plaza España y Plaza Aragón.",
+          "dirs": {
+            "Bombarda": "Desde San Vicente de Paúl sigue por el Coso, Plaza San Miguel, Paseo La Mina y Constitución hasta Paseo Pamplona.",
+            "Las Fuentes": "Desde Plaza Paraíso va por Constitución, Paseo La Mina, Plaza San Miguel y Espartero hasta el Coso, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Bombarda": [
+              "17391",
+              "17381"
+            ],
+            "Las Fuentes": [
+              "17378",
+              "17390"
+            ]
+          },
+          "provisional": {
+            "Bombarda": [
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ],
+            "Las Fuentes": [
+              "Constitución / Patio de la Infanta",
+              "Paseo La Mina / Centro de Mayores"
+            ]
+          }
+        },
+        "28": {
+          "from": "2026-12-10",
+          "summary": "Obras del Coso: desde el jueves 10 de diciembre la 28 ya no entra al Coso ni a Don Jaime; su cabecera pasa a Echegaray y Caballero 152.",
+          "dirs": {
+            "Coso": "Desde el Puente de Piedra sigue por Echegaray y Caballero y termina en Echegaray y Caballero 152.",
+            "Peñaflor": "Sale de Echegaray y Caballero 152 hacia el Puente del Pilar. También puedes subir en Echegaray y Caballero / Palacio Arzobispal."
+          },
+          "suppressed": {
+            "Coso": [
+              "17104",
+              "17103",
+              "17007"
+            ],
+            "Peñaflor": [
+              "17007",
+              "17009",
+              "17011"
+            ]
+          },
+          "provisional": {
+            "Coso": [
+              "Echegaray y Caballero 112",
+              "Echegaray y Caballero 152"
+            ],
+            "Peñaflor": [
+              "Echegaray y Caballero 152",
+              "Echegaray y Caballero / Palacio Arzobispal"
+            ]
+          }
+        },
+        "29": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: desde el miércoles 9 de diciembre la 29, hacia Camino Las Torres, deja de pasar por Don Jaime y el Coso.",
+          "dirs": {
+            "Camino Las Torres": "Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl y Plaza San Miguel hasta Miguel Servet."
+          },
+          "suppressed": {
+            "Camino Las Torres": [
+              "17104",
+              "19388"
+            ]
+          },
+          "provisional": {
+            "Camino Las Torres": [
+              "Echegaray y Caballero 112"
+            ]
+          }
+        },
+        "39": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: desde el miércoles 9 de diciembre la 39, hacia Pinares de Venecia, deja de pasar por Don Jaime, Plaza Ariño y el Coso.",
+          "dirs": {
+            "Pinares De Venecia": "Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl y Plaza San Miguel hasta Miguel Servet."
+          },
+          "suppressed": {
+            "Pinares De Venecia": [
+              "17104",
+              "17103",
+              "17006"
+            ]
+          },
+          "provisional": {
+            "Pinares De Venecia": [
+              "Echegaray y Caballero 112"
+            ]
+          }
+        },
+        "38": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: la 38 deja de pasar por Plaza San Miguel, el Coso y Paseo Independencia; va por Paseo La Mina y Constitución.",
+          "dirs": {
+            "Valdefierro": "Desde Miguel Servet va por Paseo La Mina y Constitución hasta Plaza Paraíso, donde retoma su recorrido.",
+            "Bajo Aragón": "Desde Plaza Paraíso va por Constitución y Paseo La Mina hasta Miguel Servet, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Valdefierro": [
+              "17415",
+              "17005",
+              "17335"
+            ],
+            "Bajo Aragón": [
+              "17337",
+              "17006",
+              "17412"
+            ]
+          },
+          "provisional": {
+            "Valdefierro": [
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ],
+            "Bajo Aragón": [
+              "Constitución / Patio de la Infanta",
+              "Paseo La Mina / Centro de Mayores"
+            ]
+          }
+        },
+        "40": {
+          "from": "2026-12-09",
+          "summary": "Obras del Coso: la 40, hacia Plaza Aragón, deja de pasar por Plaza San Miguel, Plaza España y Plaza Aragón / Capitanía.",
+          "dirs": {
+            "Plaza Aragon": "Desde Miguel Servet va por Paseo La Mina y Constitución hasta Plaza Paraíso."
+          },
+          "suppressed": {
+            "Plaza Aragon": [
+              "17415",
+              "17391",
+              "17381"
+            ]
+          },
+          "provisional": {
+            "Plaza Aragon": [
+              "Paseo La Mina 15",
+              "Constitución 33",
+              "Constitución 11"
+            ]
+          }
         }
       }
     },
@@ -89,6 +267,117 @@
           "from": "2026-12-11",
           "until": "2026-12-20",
           "summary": "Posibles desvíos puntuales por actos: viernes 11 (desde las 15:30, rodaje en Don Jaime), martes 15 (18:00, Taxiluz por Don Jaime) y domingo 20 (19:00, paseo en moto por el centro)."
+        }
+      }
+    },
+    "https://zaragoza.avanzagrupo.com/obras-c-pedro-porter/": {
+      "until": null,
+      "lines": {
+        "21": {
+          "from": "2026-12-04",
+          "summary": "Calle Pedro Porter cortada por un reventón: la 21, hacia Miralbueno, da un rodeo por Rodríguez Ayuso mientras duren las obras.",
+          "dirs": {
+            "Miralbueno": "Desde la Avenida de Madrid va por Rodríguez Ayuso, Ibón de Plan y Antonio Leyva hasta Lagos de Coronas, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Miralbueno": [
+              "16492",
+              "16488",
+              "16487",
+              "17296",
+              "17196",
+              "17436"
+            ]
+          }
+        },
+        "53": {
+          "from": "2026-12-04",
+          "summary": "Calle Pedro Porter cortada por un reventón: la 53, hacia Miralbueno, da un rodeo por Rodríguez Ayuso mientras duren las obras.",
+          "dirs": {
+            "Miralbueno": "Desde la Avenida de Madrid va por Rodríguez Ayuso, Ibón de Plan y Antonio Leyva hasta Lagos de Coronas, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Miralbueno": [
+              "16492",
+              "16488",
+              "16487",
+              "17296",
+              "17196",
+              "17436"
+            ]
+          }
+        }
+      }
+    },
+    "https://zaragoza.avanzagrupo.com/obras-en-c-jesus-y-maria-san-gregorio/": {
+      "until": null,
+      "lines": {
+        "29": {
+          "from": "2026-12-03",
+          "summary": "Obras en Jesús y María: la 29 termina y empieza en Cristo Rey 77, sin llegar al Hospital Royo Villanova.",
+          "suppressed": {
+            "San Gregorio": [
+              "16890"
+            ],
+            "Camino Las Torres": [
+              "16890",
+              "17200",
+              "17199"
+            ]
+          }
+        },
+        "50": {
+          "from": "2026-12-03",
+          "summary": "Obras en Jesús y María: la 50 termina y empieza en Cristo Rey 77, sin llegar al Hospital Royo Villanova.",
+          "dirs": {
+            "San Gregorio": "Desde el Camino de los Molinos gira por el vial de detrás del campo de fútbol hasta Cristo Rey 77, donde termina."
+          },
+          "suppressed": {
+            "San Gregorio": [
+              "17568",
+              "17676"
+            ],
+            "Vadorrey": [
+              "17676",
+              "17200",
+              "17199"
+            ]
+          }
+        }
+      }
+    },
+    "https://zaragoza.avanzagrupo.com/obras-plaza-san-gregorio/": {
+      "until": null,
+      "lines": {
+        "36": {
+          "from": "2026-11-16",
+          "summary": "Obras de un colector: la 36, hacia Picarral, no pasa por Valle de Oza ni Valle de Broto; va por Valle de Zuriza y San Juan de la Peña.",
+          "dirs": {
+            "Picarral": "Desde Plaza San Gregorio va por Valle de Zuriza y San Juan de la Peña, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Picarral": [
+              "19372",
+              "17977"
+            ]
+          },
+          "provisional": {
+            "Picarral": [
+              "San Juan de la Peña / Mas de las Matas"
+            ]
+          }
+        },
+        "50": {
+          "from": "2026-11-16",
+          "summary": "Obras de un colector: la 50, hacia Vadorrey, no para en Valle de Zuriza 10; va por Peña Oroel y San Juan de la Peña.",
+          "dirs": {
+            "Vadorrey": "Desde Valle de Oza va por Peña Oroel y San Juan de la Peña hasta Valle de Zuriza, donde retoma su recorrido."
+          },
+          "suppressed": {
+            "Vadorrey": [
+              "17153"
+            ]
+          }
         }
       }
     }
