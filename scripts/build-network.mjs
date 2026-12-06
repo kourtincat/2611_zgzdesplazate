@@ -76,9 +76,10 @@ function simplify(pts, tol) { // Douglas-Peucker en metros (aprox. plano local)
   const stack = [[0, pts.length - 1]];
   while (stack.length) {
     const [a, b] = stack.pop(); let idx = -1, max = tol;
-    const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1;
+    const [ax, ay] = P[a], [bx, by] = P[b], dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy);
     for (let i = a + 1; i < b; i++) {
-      const d = Math.abs(dy * P[i][0] - dx * P[i][1] + bx * ay - by * ax) / L;
+      // Líneas circulares: si el tramo empieza y acaba en el mismo punto, la distancia es al punto (no a una recta de longitud 0).
+      const d = L < 1 ? Math.hypot(P[i][0] - ax, P[i][1] - ay) : Math.abs(dy * P[i][0] - dx * P[i][1] + bx * ay - by * ax) / L;
       if (d > max) { max = d; idx = i; }
     }
     if (idx > 0) { keep[idx] = 1; stack.push([a, idx], [idx, b]); }
