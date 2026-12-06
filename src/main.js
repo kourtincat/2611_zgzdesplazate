@@ -9,6 +9,7 @@ import { haversine } from "./geo.js";
 import { wait, remaining, fmtCount, resumeWait } from "./wait.js";
 import { onBiziClick } from "./bizi.js";
 import { ic } from "./icons.js";
+import { logoSvg, LOGO } from "./logo.js";
 import "@fontsource/inter-tight/latin-500.css";
 import "@fontsource/inter-tight/latin-700.css";
 import "@fontsource/inter-tight/latin-900.css";
@@ -32,9 +33,16 @@ if (!pref.get("pw-welcomed") && !deepLink) document.body.dataset.view = "welcome
 // La bienvenida responde aunque el mapa siga cargando: las acciones esperan a `ready`.
 let markReady;
 const ready = new Promise((ok) => (markReady = ok));
-$("start-btn").onclick = () => { $("welcome").querySelector('[data-step="1"]').hidden = true; $("welcome").querySelector('[data-step="2"]').hidden = false; };
-$("gps-yes").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "1"); await ready; home(); const fix = await locate(); if (fix) fly({ center: fix.p, zoom: 15 }); };
-$("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "0"); await ready; home(); };
+// El logo nuevo hace de infografía: se dibuja, se rehace con un «estás aquí» en sus transbordos y sale disparado.
+{
+  const pings = `<circle class="wl-ping" cx="${LOGO.right}" cy="${LOGO.top}" r="6.5"/><circle class="wl-ping" cx="${LOGO.left}" cy="${LOGO.bottom}" r="6.5"/>`;
+  $("wl-logo").innerHTML = logoSvg({ size: 150 }).replace("<path", `${pings}<path`);
+}
+const wlStage = (k) => { $("welcome").dataset.stage = k; };
+const wlOut = () => new Promise((ok) => { wlStage("out"); setTimeout(ok, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 750); });
+$("start-btn").onclick = () => { $("welcome").querySelector('[data-step="1"]').hidden = true; $("welcome").querySelector('[data-step="2"]').hidden = false; wlStage("2"); };
+$("gps-yes").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "1"); await Promise.all([ready, wlOut()]); home(); const fix = await locate(); if (fix) fly({ center: fix.p, zoom: 15 }); };
+$("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "0"); await Promise.all([ready, wlOut()]); home(); };
 
 // Mensajes del cargador mientras llegan la red y el mapa (en móvil con poca cobertura puede tardar).
 const bootMsg = (t) => { const el = document.getElementById("boot-msg"); if (el) el.textContent = t; };
@@ -58,6 +66,7 @@ addEventListener("resize", () => lockOverview());
   document.getElementById("boot")?.classList.add("signed");
   await new Promise((r) => setTimeout(r, anims.length ? 650 : 0));
   document.body.classList.add("booted");
+  if ($("welcome").dataset.stage === "0") wlStage("1"); // la bienvenida empieza a dibujarse cuando el cargador ya se ha ido
 })();
 
 // ---------- Eventos globales ----------

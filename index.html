@@ -25,25 +25,21 @@
   <div id="map"></div>
 
   <!-- Bienvenida (sólo la primera vez) -->
-  <section id="welcome" class="overlay">
+  <section id="welcome" class="overlay" data-stage="0">
+    <div class="wl-wrap">
+    <div id="wl-logo" aria-hidden="true"></div>
     <div class="welcome-step" data-step="1">
-      <svg class="hero" viewBox="0 0 220 90" aria-hidden="true">
-        <path d="M10 70 H70 L100 40 H210" fill="none" stroke="#e30613" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M10 30 H120 L150 60 H210" fill="none" stroke="#6cb33f" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-        <circle cx="70" cy="70" r="8" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="135" cy="45" r="8" fill="#fff" stroke="#000" stroke-width="3"/>
-        <circle cx="180" cy="40" r="9" fill="#ffd400" stroke="#000" stroke-width="3"/><circle cx="40" cy="30" r="9" fill="#ffd400" stroke="#000" stroke-width="3"/>
-      </svg>
       <p class="label">ZGZ Desplázate</p>
       <h1>Bus y tranvía de Zaragoza, claro como un plano de metro</h1>
       <p>Encuentra tu parada, mira por dónde viene el bus y cuánto le queda de verdad.</p>
       <button class="cta" id="start-btn">Empezar</button>
     </div>
     <div class="welcome-step" data-step="2" hidden>
-      <div class="gps-icon" aria-hidden="true">◎</div>
       <h1>¿Usamos tu ubicación?</h1>
       <p>Para mostrarte las paradas más cercanas. No se guarda ni se envía a ningún sitio.</p>
       <button class="cta" id="gps-yes">Usar mi ubicación</button>
       <button class="ghost-btn" id="gps-no">Ahora no, elegiré en el mapa</button>
+    </div>
     </div>
   </section>
 
