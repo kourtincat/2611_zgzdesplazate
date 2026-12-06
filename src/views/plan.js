@@ -6,7 +6,8 @@ import { setNetwork, setMarker, setData, fc, line, setPostes } from "../map.js";
 import { fmtClock } from "../prediction.js";
 import { PLACES, DISTRICTS } from "../places.js";
 import { setPlaces, showLayers } from "../map.js";
-import { showBizi, biziTrip, withBikeRoute, loadBizi, biziClass, BIZI, OK } from "../bizi.js";
+import { showBizi, biziTrip, withBikeRoute, loadBizi, biziClass, biziState, BIZI, OK } from "../bizi.js";
+import { setBizi } from "../map.js";
 import { haversine } from "../geo.js";
 
 const WALK = 1.2, DETOUR = 1.3;
@@ -18,6 +19,35 @@ const bzChip = (s, need) => `<span class="bz-chip ${s[need] < OK ? "low" : ""}">
 const skippedNote = (k, need) => (k ? `<span class="meta bz-skip">La más cercana, Bizi ${k.s.num} (${Math.round(k.d / 10) * 10} m), tiene ahora ${k.why}: te llevamos a esta.</span>` : "");
 const secNow = () => { const n = new Date(); return n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds(); };
 const viaOf = (o) => o.legs.map((l) => l.route.short.toLowerCase()).join("-");
+// Estaciones Bizi junto a la ruta en bici (≤ 120 m del trazado), sin la de salida ni la de llegada, en el orden en
+// que te las encuentras: ahí también puedes dejar la bici o cambiarla por otra.
+const VIA_M = 120;
+function viaStations(o) {
+  const ride = o.route?.coords || [o.from.p, o.to.p], k = Math.cos((o.from.p[1] * Math.PI) / 180) * 111320;
+  const xy = (p) => [p[0] * k, p[1] * 110540];
+  const pts = ride.map(xy);
+  const near = (s) => {
+    const [px, py] = xy(s.p); let best = Infinity, at = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1], dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
+      const t = L ? Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L)) : 0;
+      const d = Math.hypot(px - ax - t * dx, py - ay - t * dy);
+      if (d < best) { best = d; at = i + t; }
+    }
+    return { d: best, at };
+  };
+  return biziState.stations.filter((s) => s.id !== o.from.id && s.id !== o.to.id)
+    .map((s) => ({ s, ...near(s) })).filter((x) => x.d <= VIA_M).sort((a, b) => a.at - b.at).map((x) => x.s);
+}
+const viaChip = (s) => `<span class="bz-chip ${!s.on ? "off" : ""}"><b>${s.num}</b> ${esc(s.name)} · ${s.on ? `<b>${s.bikes}</b> bici${s.bikes === 1 ? "" : "s"} · <b>${s.docks}</b> anclaje${s.docks === 1 ? "" : "s"}` : "fuera de servicio"}</span>`;
+// Muchas estaciones por el camino (trayectos largos): plegadas, para no alargar el itinerario en el móvil.
+function viaHtml(via) {
+  if (!via.length) return "";
+  const txt = `Pasas junto a ${via.length === 1 ? "otra estación" : `${via.length} estaciones más`}: puedes dejar o cambiar la bici en ${via.length === 1 ? "ella" : "cualquiera"}.`;
+  return via.length > 4
+    ? `<details class="bz-via"><summary class="meta">${txt}</summary>${via.map(viaChip).join("")}</details>`
+    : `<div class="bz-via"><span class="meta">${txt}</span>${via.map(viaChip).join("")}</div>`;
+}
 const fmtKm = (m) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1).replace(".", ",")} km`);
 
 export default {
@@ -194,7 +224,7 @@ export default {
         <li class="st-walk">🚶 Anda ${walkMin(o.walkA)} min (${Math.round(o.walkA * DETOUR)} m) hasta la estación
           <div id="bz-from"></div>${skippedNote(o.skippedA, "bikes")}</li>
         <li class="st-ride bz-ride"><div>${badge(BIZI)} <b>Pedalea ≈ ${Math.round(o.ride / 60)} min · ${fmtKm(o.rideM)}</b></div>
-          <span class="meta">Por:</span>${streets}</li>
+          <span class="meta">Por:</span>${streets}<div id="bz-via"></div></li>
         <li class="st-walk">🅿 Deja la bici en <div id="bz-to"></div>${skippedNote(o.skippedB, "docks")}</li>
         <li class="st-walk">🚶 Anda ${walkMin(o.walkB)} min hasta <b>${esc(p.dest.label)}</b></li></ol>
       <p class="meta" id="bz-upd"></p>
@@ -221,6 +251,9 @@ export default {
     const b = o.better, box = $("bz-better");
     if (box) box.innerHTML = b ? `<div class="banner bz-alt">Ahora ${!o.from.on || o.from.bikes < OK ? `la estación ${o.from.num} tiene ${o.from.on ? o.from.bikes : 0} bicis` : `la ${o.to.num} tiene ${o.to.on ? o.to.docks : 0} anclajes libres`}.
       <button class="opt-go" data-bz-switch="${b.from.num}-${b.to.num}">Ir por Bizi ${b.from.num} (${b.from.bikes} bicis) → ${b.to.num} (${b.to.docks} anclajes)</button></div>` : "";
+    o.via = viaStations(o);
+    const vb = $("bz-via");
+    if (vb) { const open = vb.querySelector("details")?.open; vb.innerHTML = viaHtml(o.via); if (open) vb.querySelector("details").open = true; } // al refrescar, sigue abierta
     if ($("bz-upd")) $("bz-upd").textContent = `Disponibilidad actualizada a las ${fmtClock(secNow())} · se actualiza cada minuto`;
   },
   drawBizi(o, refit = true) {
@@ -231,6 +264,8 @@ export default {
       { id: `bz${o.from.num}`, p: o.from.p, label: `Bizi ${o.from.num} · ${o.from.on ? o.from.bikes : 0} bicis` },
       { id: `bz${o.to.num}`, p: o.to.p, label: `Bizi ${o.to.num} · ${o.to.on ? o.to.docks : 0} anclajes` },
     ]);
+    // Las demás estaciones del camino, con la capa Bizi (aro azul y nº de bicis); tocarlas abre su ficha.
+    setBizi(app.map, o.via ?? viaStations(o)); showBizi(true);
     if (refit) fitPoints([p.origin.p, p.dest.p, ...ride], { maxZoom: 16 });
   },
 
@@ -324,5 +359,5 @@ export default {
     if (p.origin && p.dest) this.render();
     else if (p.origin) fly({ center: p.origin.p, zoom: 14.5 });
   },
-  leave() { clearInterval(this.bzTimer); setMarker(app.map, "A", null); setMarker(app.map, "B", null); this.showPickers(false); },
+  leave() { clearInterval(this.bzTimer); setMarker(app.map, "A", null); setMarker(app.map, "B", null); this.showPickers(false); setBizi(app.map, biziState.stations); },
 };
