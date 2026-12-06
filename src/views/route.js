@@ -139,11 +139,12 @@ export default {
         const p = s?.p || app.net.stops[String(s?.stop)]?.p;
         if (p) provs.push({ p, name: s.name });
       }
-      const v = g.detour?.[d.headsign];
-      if (!v) continue;
-      const i = v.from == null ? 0 : d.stops.indexOf(String(v.from)), k = v.to == null ? d.stops.length - 1 : d.stops.indexOf(String(v.to));
-      if (i < 0 || k <= i) continue;
-      alts.push({ along0: d.along[i], along1: d.along[k], path: v.path });
+      // Un desvío o varios (las circulares pueden desviarse al salir y al volver al centro).
+      for (const v of [].concat(g.detour?.[d.headsign] || [])) {
+        const i = v.from == null ? 0 : d.stops.indexOf(String(v.from)), k = v.to == null ? d.stops.length - 1 : d.stops.indexOf(String(v.to));
+        if (i < 0 || k <= i) continue;
+        alts.push({ along0: d.along[i], along1: d.along[k], path: v.path });
+      }
     }
     setAlt(app.map, this.route, this.geom(), alts, { light: document.documentElement.dataset.theme === "light", real: !app.flat, provs });
   },

@@ -32,7 +32,7 @@ function check() {
       for (const k of ["from", "until"]) if (d[k] != null && !DAY.test(d[k])) errs.push(`${at} L${l}: ${k} debe ser AAAA-MM-DD`);
       for (const k of ["dirs", "suppressed", "provisional"]) for (const h of Object.keys(d[k] || {}))
         if (!heads.has(h)) errs.push(`${at} L${l}: «${h}» no es un sentido de la línea (${[...heads.keys()].join(" / ")})`);
-      for (const [h, v] of Object.entries(d.detour || {})) {
+      for (const [h, vs] of Object.entries(d.detour || {})) for (const v of [].concat(vs)) {
         const dir = heads.get(h);
         if (!dir) { errs.push(`${at} L${l}: detour «${h}» no es un sentido de la línea`); continue; }
         const i = v.from == null ? 0 : dir.stops.indexOf(String(v.from)), k = v.to == null ? dir.stops.length - 1 : dir.stops.indexOf(String(v.to));
@@ -115,7 +115,7 @@ async function osrm(pts) {
 }
 async function route() {
   const j = JSON.parse(fs.readFileSync(FILE, "utf8"));
-  for (const [url, it] of Object.entries(j.items || {})) for (const [l, d] of Object.entries(it.lines || {})) for (const [h, v] of Object.entries(d.detour || {})) {
+  for (const [url, it] of Object.entries(j.items || {})) for (const [l, d] of Object.entries(it.lines || {})) for (const [h, vs] of Object.entries(d.detour || {})) for (const v of [].concat(vs)) {
     if (only && l !== only) continue;
     base = v.profile === "car" ? OSRM.replace("routed-foot", "routed-car") : OSRM;
     const items = [...(v.from != null ? [v.from] : []), ...(v.via || []), ...(v.to != null ? [v.to] : [])];

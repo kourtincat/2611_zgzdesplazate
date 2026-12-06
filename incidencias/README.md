@@ -19,7 +19,7 @@ items[<url del aviso>] = {
                                      // paradas provisionales; situadas, se pintan en amarillo en el mapa mientras
                                      // aplique. `stop` si coincide con una parada que ya existe de otra línea
                                      // (Constitución 33 → 17305); si no, `p` en la acera del sentido, sobre el desvío
-    detour: { <headsign>: {          // dibujo en el mapa mientras aplique
+    detour: { <headsign>: {          // dibujo en el mapa mientras aplique (o una lista [{…}, {…}] si el sentido se desvía en dos sitios)
       from: "id" | null,             // última parada que SÍ hace antes del desvío (null = desde la cabecera)
       to:   "id" | null,             // primera parada que vuelve a hacer (null = ya no llega al final: cabecera recortada)
       via: [ "id de parada" | [lon, lat] | { line, dir, from, to } ],   // por dónde va; el objeto copia un tramo

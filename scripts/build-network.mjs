@@ -187,7 +187,9 @@ for (const id of usedStops) {
   const s = stops[id];
   outStops[id] = { code: +(s.stop_code || "").replace(/\D/g, "") || null, name: s.stop_name, p: [r5(+s.stop_lon), r5(+s.stop_lat)] };
 }
-const order = (r) => [r.tram ? 0 : 1, /^\d+$/.test(r.short) ? 0 : 1, parseInt(r.short.replace(/\D/g, "")) || 999, r.short];
+// Orden por familias: tranvía, urbanas (21–60), circulares (Ci), C, nocturnas (N) y el resto; dentro de cada una, por número.
+const family = (r) => (r.tram ? 0 : /^\d+$/.test(r.short) ? 1 : /^Ci\d/i.test(r.short) ? 2 : /^C\d/i.test(r.short) ? 3 : /^N\d/i.test(r.short) ? 4 : 5);
+const order = (r) => [family(r), parseInt(r.short.replace(/\D/g, "")) || 999, r.short];
 const routeList = Object.values(outRoutes)
   .map((r) => ({ ...r, dirs: r.dirs.sort((a, b) => a.dir - b.dir) }))
   .sort((a, b) => { const x = order(a), y = order(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; });
