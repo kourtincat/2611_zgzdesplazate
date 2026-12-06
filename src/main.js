@@ -66,7 +66,12 @@ const wlOut = () => new Promise((ok) => { wlStage("out"); setTimeout(ok, matchMe
 }
 const wlStep = (k) => { for (const el of $("welcome").querySelectorAll(".welcome-step")) el.hidden = el.dataset.step !== k; wlStage(k); };
 $("start-btn").onclick = () => wlStep("social");
-const socialChoice = (on) => { app.social = on; pref.set("pw-social", on ? "1" : "0"); paintSocial(); wlStep("2"); };
+const socialChoice = (on) => { app.social = on; pref.set("pw-social", on ? "1" : "0"); paintSocial(); wlStep("open"); };
+$("open-next").onclick = () => wlStep("colabora");
+$("colabora-next").onclick = () => wlStep("2");
+document.querySelector(".wl-info-ref").innerHTML = ic("info");
+// Atajo al buzón: termina la bienvenida (sin preguntar la ubicación) y abre Información › Sugerencias.
+$("colabora-buzon").onclick = async () => { pref.set("pw-welcomed", "1"); await Promise.all([ready, wlOut()]); go("info", { section: "sugerencias" }); };
 $("social-yes").onclick = () => socialChoice(true);
 $("social-no").onclick = () => socialChoice(false);
 // «Cómo funciona» (menú del mapa): vuelve a lanzar la bienvenida desde el principio, con sus animaciones.
