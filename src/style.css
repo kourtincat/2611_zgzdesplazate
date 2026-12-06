@@ -582,6 +582,9 @@ body[data-view="welcome"] .wait-bar { display: none; }
 .alt-main b { font-size: 13px; }
 .alt-main small { font-size: 11px; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.poste-upd { display: flex; align-items: center; gap: 10px; margin: 8px 0 10px; }
+.poste-upd .meta { margin: 0; }
+.poste-upd .pill { flex: none; height: 36px; padding: 0 12px; gap: 6px; font-weight: 700; font-size: 13px; }
 .poste-act { margin: 6px 0 10px; }
 .poste-act[hidden] { display: none; }
 .act-row { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 3px 0; color: var(--soft); }

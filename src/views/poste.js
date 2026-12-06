@@ -22,11 +22,12 @@ export default {
       <div class="poste-hero">
         <div><span class="label">${posteLabel(net, id)}</span><strong>${esc(st.name)}</strong>
           <span class="meta">${me ? `${Math.round(haversine(me, st.p))} m de ti · ` : ""}${net.byStop[id].length} línea${net.byStop[id].length > 1 ? "s" : ""}</span></div>
-        <div class="hero-actions">${starBtn(isFav({ t: "poste", id }))}
-        ${st.tram ? "" : `<button class="pill icon-refresh" id="poste-refresh" data-cool="10" data-cool-key="p${st.code}" title="Actualizar tiempos" aria-label="Actualizar tiempos">${ic("refresh", 18)}</button>`}</div>
+        <div class="hero-actions">${starBtn(isFav({ t: "poste", id }))}</div>
       </div>
       <div id="poste-lines" class="poste-card flat"></div>
-      <p class="meta" id="poste-at"></p>
+      <div class="poste-upd">
+        ${st.tram ? "" : `<button class="pill cool" id="poste-refresh" data-cool="10" data-cool-key="p${st.code}" aria-label="Actualizar tiempos">${ic("refresh", 16)} Actualizar</button>`}
+        <p class="meta" id="poste-at"></p></div>
       <div id="poste-act" class="poste-act" hidden></div>
       <button class="cta small wide" id="poste-plan">¿A dónde vas? Ver opciones desde aquí</button>
       ${others.length ? `<div class="block"><div class="block-title">Postes al lado (otro sentido u otras líneas)</div>${others.map((n) =>
@@ -79,11 +80,17 @@ export default {
     const st = app.net.stops[this.id];
     if (st.tram) return;
     const r = await arrivals(st.code);
-    if (app.view === this && this.id === app.params.id) this.render(r);
+    if (app.view !== this || this.id !== app.params.id) return;
+    this.render(r);
+    // Avanza no responde: suele ser un fallo puntual (un F5 lo arregla), así que se vuelve a preguntar a los 5 s,
+    // hasta 3 veces seguidas; después, al ritmo normal (cada 30 s).
+    clearTimeout(this.retry);
+    this.fails = r.ok ? 0 : (this.fails || 0) + 1;
+    if (this.fails && this.fails <= 3) this.retry = setTimeout(() => this.load(), 5000);
   },
   center() { fly({ center: app.net.stops[this.id].p, zoom: 16.5, pitch: app.flat ? 0 : 45 }); },
   onFeature(f) { if (f.layer.id === "postes" && f.properties.id !== this.id) { go("poste", { id: f.properties.id }, { replace: true }); return true; } return false; },
-  leave() { clearInterval(this.timer); },
+  leave() { clearInterval(this.timer); clearTimeout(this.retry); this.fails = 0; },
   // «Quiero ir aquí» (punto tocado en el mapa): abre la línea que mejor te lleva desde este poste, con la bajada,
   // el tramo a pie y las alternativas. Si ninguna sale de aquí, la mejor cercana; si no hay ninguna, «Cómo llegar».
   canPickGo() { return true; },

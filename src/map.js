@@ -134,6 +134,10 @@ export async function createMap(container, bounds) {
     paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 11, 4, 16, 8], "circle-color": "#fff", "circle-stroke-color": TRIP_RED, "circle-stroke-width": 2.5, "circle-pitch-alignment": "map" } });
   map.addLayer({ id: "place-labels", type: "symbol", source: "places", minzoom: 12, layout: { visibility: "none", "text-field": ["get", "name"], "text-font": ["Noto Sans Bold"], "text-size": 11, "text-offset": [0, 1.2], "text-anchor": "top", "text-max-width": 9 },
     paint: { "text-color": "#fff", "text-halo-color": TRIP_RED, "text-halo-width": 2 } });
+  map.addLayer({ id: "bus-pulse", type: "circle", source: "buses", filter: ["get", "next"],
+    paint: { "circle-radius": 10, "circle-color": "rgba(255,212,0,0.25)", "circle-stroke-color": BUS_YELLOW, "circle-stroke-width": 3,
+      "circle-opacity": 0, "circle-stroke-opacity": 0, "circle-pitch-alignment": "map" } });
+  busPulse.map = map; requestAnimationFrame(pulseLoop);
   map.addLayer({ id: "buses-glow", type: "circle", source: "buses", filter: ["!=", ["get", "kind"], "schedule"],
     paint: { "circle-radius": 18, "circle-color": BUS_YELLOW, "circle-blur": 1, "circle-opacity": 0.6, "circle-pitch-alignment": "map" } });
   map.addLayer({ id: "buses", type: "circle", source: "buses",
@@ -153,7 +157,7 @@ export async function createMap(container, bounds) {
 // Tema claro: se cambian en caliente los colores del mapa base (y de lo propio que dependa del fondo);
 // el oscuro restaura los valores originales, guardados la primera vez.
 const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi", "bizi-labels", "places", "place-labels", "sel-glow", "sel-casing", "sel-line", "alt-gone", "alt-gone-dash", "alt-casing", "alt-line", "alt-dash", "alt-prov", "alt-prov-label","plan-walk", "plan-casing", "plan-ride", "trip-line", "arrows",
-  "stops", "stop-labels", "stop-marks", "postes-glow", "postes", "poste-labels", "buses-glow", "buses", "bus-labels"]);
+  "stops", "stop-labels", "stop-marks", "postes-glow", "postes", "poste-labels", "bus-pulse", "buses-glow", "buses", "bus-labels"]);
 let darkPaint = null;
 function lightPaint(l) {
   const id = l.id;
@@ -257,7 +261,22 @@ export function setTrip(map, dir, geom, board, dest) {
   setData(map, "trip", line(pts));
 }
 
-export const setBuses = (map, geom, buses) => setData(map, "buses", fc(buses.map((b) => point(geom.at(b.along), { kind: b.kind, label: b.label || "" }))));
+export function setBuses(map, geom, buses) {
+  busPulse.on = buses.some((b) => b.next);
+  setData(map, "buses", fc(buses.map((b) => point(geom.at(b.along), { kind: b.kind, label: b.label || "", next: !!b.next }))));
+}
+// Pulso del siguiente bus: una onda amarilla que sale del bus y se desvanece (1,6 s), sólo si hay «siguiente».
+const busPulse = { on: false, map: null };
+function pulseLoop(t) {
+  requestAnimationFrame(pulseLoop);
+  const m = busPulse.map;
+  if (!m || !busPulse.on || document.hidden || t - (busPulse.last || 0) < 33) return; // ~30 fps
+  busPulse.last = t;
+  const k = (t % 1600) / 1600;
+  m.setPaintProperty("bus-pulse", "circle-radius", 10 + k * 34);
+  m.setPaintProperty("bus-pulse", "circle-opacity", 0.75 * (1 - k) ** 1.5);
+  m.setPaintProperty("bus-pulse", "circle-stroke-opacity", 0.9 * (1 - k));
+}
 export const setPostes = (map, list) => setData(map, "postes", fc(list.map((x) => point(x.p, { id: x.id, label: x.label || "", sel: !!x.sel }))));
 
 // Flechas que avanzan en el sentido de la ruta.

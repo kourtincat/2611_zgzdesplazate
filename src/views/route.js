@@ -301,15 +301,20 @@ export default {
       try {
         const [U, C] = await Promise.all([get(u), c < u ? get(c) : Promise.resolve(null)]);
         this.health = U.health || this.health;
-        if (this.alive(r, d) && u === this.board) this.poll_ = { U, C, c, at: Date.now() };
+        this.pollOk = !!U.ok;
+        // Momento de los datos con el reloj de este dispositivo (los del servidor pueden venir de su caché, y su reloj
+        // no tiene por qué coincidir con el del móvil).
+        if (this.alive(r, d) && u === this.board) this.poll_ = { U, C, c, at: Date.now() - Math.max(U.age || 0, C?.age || 0) };
         // Primera predicción vista en esta parada (para comparar luego con la subida real).
         const m0 = U.ok ? U.rows.filter((x) => x.line === r.short.toUpperCase() && x.min != null).map((x) => x.min).sort((a, b) => a - b)[0] : undefined;
         if (m0 != null && this.firstSeen?.u !== u) this.firstSeen = { u, min: m0, at: Date.now() };
-      } catch { this.health = { up: false }; }
+      } catch { this.health = { up: false }; this.pollOk = false; }
     }
     if (app.social) fetchLive(r, d).then((l) => { if (this.alive(r, d)) this.live = l; });
     this.frame();
-    if (app.view === this) this.timer = setTimeout(() => this.poll(), POLL_EVERY);
+    // Si Avanza no responde, reintenta a los 5 s (hasta 3 veces): suele ser un fallo puntual.
+    this.fails = r.live && u != null && !this.pollOk ? (this.fails || 0) + 1 : 0;
+    if (app.view === this) this.timer = setTimeout(() => this.poll(), this.fails && this.fails <= 3 ? 5000 : POLL_EVERY);
   },
   async scan() {
     const r = this.route, d = this.dir();
@@ -318,7 +323,7 @@ export default {
       const res = await (await fetch(`/api/scan?linea=${encodeURIComponent(r.short)}&postes=${d.stops.map((id) => app.net.stops[id].code).join(",")}`)).json();
       if (!this.alive(r, d)) return;
       if (!res.ok) { this.health = { up: false }; toast("Avanza no responde ahora mismo"); }
-      this.scan_ = res.ok ? res : null;
+      this.scan_ = res.ok ? { ...res, at: Date.now() - (res.age || 0) } : null;
     } catch { this.health = { up: false }; }
     this.frame();
   },
@@ -331,7 +336,15 @@ export default {
     const has = u != null;
     const pollBuses = has && this.poll_?.U?.ok ? liveEstimate(r, d, u, this.poll_.U.rows, this.poll_.c, this.poll_.C?.rows, this.poll_.at, now) : [];
     const scanBuses = this.scan_ && now - this.scan_.at < SCAN_FRESH ? busesFromScan(net, r, d, this.scan_, now) : [];
-    const live = scanBuses.length ? scanBuses : pollBuses;
+    // La revisión de línea sitúa todos los buses, pero se hace una vez; la consulta a tu poste se repite cada 20 s.
+    // Los buses que vienen a tu parada salen siempre de la consulta más reciente (si no, el de la revisión avanzaba
+    // a ritmo de horario durante 3 min y se quedaba atrás hasta refrescar). De la revisión quedan los que ya pasaron
+    // tu parada y los que vienen más lejos que los que da tu poste.
+    let live = scanBuses.length ? scanBuses : pollBuses;
+    if (scanBuses.length && pollBuses.length && this.poll_.at >= this.scan_.at) {
+      const far = Math.min(...pollBuses.map((b) => b.T)) - 60;
+      live = [...scanBuses.filter((b) => b.T > d.offsets[u] || b.T < far), ...pollBuses].sort((a, b) => b.T - a.T);
+    }
     const users = app.social ? this.live.trackers.filter((t) => !trip.ride || t.along !== trip.ride.along).map((t) => ({ T: tFromAlong(d, t.along), along: t.along, kind: "user" })) : [];
     const ghosts = live.length || users.length ? [] : scheduledBuses(d, type, nowSec).map((b) => ({ ...b, kind: "schedule" }));
     // ¿Has pulsado «He subido» en esta parada? Entonces vas en el bus: posición estimada con los tiempos entre paradas.
@@ -355,6 +368,7 @@ export default {
       // El bus más cercano a tu parada lleva exactamente el tiempo de la tarjeta.
       const near = cands.sort((a, b) => b.T - a.T)[0];
       if (near && liveNext !== Infinity) near.label = liveNext < 45 ? "YA" : `${Math.round(liveNext / 60)}'`;
+      if (near) near.next = true; // el siguiente bus a tu parada: con pulso en el mapa
     }
     setBuses(app.map, this.geom(), [...all, ...me]);
 
@@ -689,5 +703,5 @@ export default {
     } catch (err) { toast(err.message); }
     this.frame();
   },
-  leave() { clearTimeout(this.timer); setMarker(app.map, "B", null); },
+  leave() { clearTimeout(this.timer); this.fails = 0; setMarker(app.map, "B", null); },
 };

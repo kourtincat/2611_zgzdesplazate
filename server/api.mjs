@@ -112,12 +112,14 @@ export async function handleApi(req, res, next) {
       const r = await poste(p);
       // «Avanza dice 10 min, pero por lo visto otros días suele estar en ~7»: corrección por fila si hay datos.
       const rows = (r.rows || []).map((x) => (x.min != null ? { ...x, adj: punctualityFor(x.line, p, x.min) } : x));
-      return json(res, 200, { ...r, rows, health: healthStatus(), posteFails: posteStatus(p).fails });
+      // age: cuántos ms tienen ya estos datos (la caché del servidor), para que el cliente cuente el tiempo con su reloj.
+      return json(res, 200, { ...r, rows, age: Date.now() - r.at, health: healthStatus(), posteFails: posteStatus(p).fails });
     }
     if (url.pathname === "/api/scan") {
       const postes = (q("postes") || "").split(",").map(Number).filter(Boolean);
       postes.forEach(watch);
-      return json(res, 200, await scanLine(q("linea"), postes));
+      const s = await scanLine(q("linea"), postes);
+      return json(res, 200, { ...s, age: Date.now() - s.at });
     }
     if (url.pathname === "/api/habits") {
       const line = (q("line") || "").toUpperCase(), type = q("type") || "L";
