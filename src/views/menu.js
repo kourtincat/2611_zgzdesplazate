@@ -2,8 +2,9 @@
 // Lo más habitual al abrir la app es "quiero mi poste" o "el poste más cercano de la línea X": las dos cosas se
 // resuelven escribiendo en el buscador, sin pasar por menús.
 import { app, $, esc, go, topbar, snap, snapNow, fly, fitTo, badge, posteLabel, arrivals, myPos, locate, pref } from "../app.js";
-import { setPostes, setNetwork } from "../map.js";
-import { nearestStop } from "../network.js";
+import { setPostes, setNetwork, setMarker } from "../map.js";
+import { nearestStop, stopsNear } from "../network.js";
+import { PLACES, DISTRICTS } from "../places.js";
 import { haversine } from "../geo.js";
 import { nextByLine } from "./find.js";
 import { favs, recents, toggleFav, isFav, keyOf } from "../saved.js";
@@ -34,7 +35,7 @@ export default {
         <div class="search">
           <span class="search-ico" aria-hidden="true">${ic("search", 20)}</span>
           <input id="home-q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"
-            placeholder="Nº de poste, línea o calle" aria-label="Buscar poste, línea o calle">
+            placeholder="Nº de poste, línea, calle o lugar" aria-label="Buscar poste, línea, calle o lugar">
           <button id="home-clear" class="search-clear" aria-label="Borrar búsqueda" hidden>${ic("close", 18)}</button>
         </div>
         <div class="quick" id="home-quick">
@@ -65,7 +66,7 @@ export default {
     this.timer = setInterval(() => this.loadLive(), LIVE_EVERY);
     this.center();
   },
-  leave() { clearInterval(this.timer); clearTimeout(this.geoT); clearTimeout(this.fitT); },
+  leave() { clearInterval(this.timer); clearTimeout(this.geoT); clearTimeout(this.fitT); setMarker(app.map, "spot", null, { className: "pin" }); },
   // Zaragoza entera, vista cenital.
   center() { snap("half"); fitTo(app.net.core, { maxZoom: 13, duration: 1200 }); },
 
@@ -75,7 +76,7 @@ export default {
       const input = $("home-q");
       input.setAttribute("inputmode", "numeric");
       input.placeholder = "Escribe el nº de poste";
-      input.addEventListener("blur", () => { input.removeAttribute("inputmode"); input.placeholder = "Nº de poste, línea o calle"; }, { once: true });
+      input.addEventListener("blur", () => { input.removeAttribute("inputmode"); input.placeholder = "Nº de poste, línea, calle o lugar"; }, { once: true });
       return input.focus();
     }
     if (act === "lines") return go("explore", {});
@@ -93,6 +94,7 @@ export default {
     $("home-saved").hidden = !!q;
     $("home-quick").hidden = !!q;
     clearTimeout(this.geoT);
+    setMarker(app.map, "spot", null, { className: "pin" });
     if (!q) { clearTimeout(this.fitT); setNetwork(app.map, app.net, null, true); this.renderSaved(); return; }
     this.streets = null;
     this.renderResults(q);
@@ -100,8 +102,8 @@ export default {
     if (q.length >= 3 && !/^\d+$/.test(q)) this.geoT = setTimeout(async () => {
       try {
         const res = await (await fetch(`/api/geocode?q=${encodeURIComponent(q)}`)).json();
-        if (app.view === this && $("home-q")?.value.trim() === q) { this.streets = res.slice(0, 4); this.renderResults(q); }
-      } catch {}
+        if (app.view === this && $("home-q")?.value.trim() === q) { this.streets = res.slice(0, 6); this.renderResults(q); }
+      } catch { if (app.view === this && $("home-q")?.value.trim() === q) { this.streets = []; this.renderResults(q); } }
     }, 350);
   },
 
@@ -112,11 +114,16 @@ export default {
     let postes = [];
     if (digits) postes = Object.keys(net.byCode).filter((c) => c.startsWith(q)).sort((a, b) => a.length - b.length || a - b).slice(0, 6).map((c) => net.byCode[c]);
     else if (n.length >= 3) { const qw = words(q); if (qw.length) postes = Object.keys(net.byStop).filter((id) => matches(net.stops[id].name, qw)).slice(0, 8); }
-    return { lineExact, lineOther, postes };
+    // Lugares conocidos y barrios de la app: salen al instante, sin esperar al buscador de calles.
+    const qw = words(q), places = n.length >= 3 && !digits
+      ? [...PLACES.map((x) => ({ title: x.name, sub: "Lugar", p: x.p })), ...DISTRICTS.map((x) => ({ title: x.name, sub: "Barrio", p: x.p }))]
+        .filter((x) => matches(x.title, qw)).slice(0, 4)
+      : [];
+    return { lineExact, lineOther, postes, places };
   },
 
   renderResults(q) {
-    const net = app.net, { lineExact, lineOther, postes } = this.search(q), me = myPos();
+    const net = app.net, { lineExact, lineOther, postes, places } = this.search(q), me = myPos();
     this.items = new Map();
     const add = (item) => { const k = keyOf(item); this.items.set(k, item); return k; };
     const sec = (title, html) => (html ? `<div class="res-sec"><div class="block-title">${title}</div>${html}</div>` : "");
@@ -136,7 +143,10 @@ export default {
     const posteBtn = (id) => `<button class="res-item" data-open="${add({ t: "poste", id })}"><b>${esc(net.stops[id].name)}</b>
       <span class="meta">${posteLabel(net, id)}${me ? ` · ${fmtDist(haversine(me, net.stops[id].p))}` : ""} · ${net.byStop[id].map((x) => badge(x.route, "xs")).join("")}</span></button>`;
     const exactPoste = postes.filter((id) => String(net.stops[id].code) === q), restPostes = postes.filter((id) => !exactPoste.includes(id));
-    const streets = (this.streets || []).map((s, i) => `<button class="res-item" data-street="${i}"><b>${esc(s.title)}</b><span class="meta">${esc(s.sub || "")}</span></button>`).join("");
+    // Calles y lugares: primero los de la app y luego los de OpenStreetMap que no repitan nombre.
+    const seen = new Set(places.map((x) => norm(x.title)));
+    this.spots = [...places, ...(this.streets || []).filter((x) => !seen.has(norm(x.title)))];
+    const streets = this.spots.map((s, i) => `<button class="res-item" data-street="${i}"><b>${esc(s.title)}</b><span class="meta">${esc(s.sub || "")}</span></button>`).join("");
 
     const html = [
       sec(me ? `Más cerca de ti · línea ${esc(lineExact.map((r) => r.short).join(", "))}` : "Más cerca de ti", nearHtml),
@@ -145,9 +155,10 @@ export default {
       sec(exactPoste.length ? "Otros postes" : "Postes", restPostes.map(posteBtn).join("")),
       sec("Calles y lugares", streets),
     ].join("");
-    $("home-res").innerHTML = html || `<p class="meta">Sin resultados para «${esc(q)}». Prueba con el número del poste (está en la marquesina), una línea o una calle.</p>`;
+    $("home-res").innerHTML = html || (this.geoT && q.length >= 3 && !/^\d+$/.test(q) && !this.streets ? `<p class="meta">Buscando…</p>`
+      : `<p class="meta">Sin resultados para «${esc(q)}». Prueba con el número del poste (está en la marquesina), una línea, una calle o un lugar.</p>`);
     setPostes(app.map, postes.map((id, i) => ({ id, p: net.stops[id].p, label: net.stops[id].tram ? net.stops[id].name : String(net.stops[id].code), sel: i === 0 && exactPoste.includes(id) })));
-    this.frameResults(lineExact, exactPoste.length ? exactPoste : postes, this.streets || []);
+    this.frameResults(lineExact, exactPoste.length ? exactPoste : postes, this.spots);
   },
 
   // Encuadra en la parte visible del mapa lo encontrado (con una pausa, para no saltar a cada tecla).
@@ -175,12 +186,40 @@ export default {
     if (star) { toggleFav(this.items.get(star.dataset.star)); this.renderSaved(); this.loadLive(); return; }
     if (e.target.closest("[data-locate]")) { if (await locate()) this.renderResults($("home-q").value.trim()); return; }
     const st = e.target.closest("[data-street]");
-    if (st) return go("find", { tab: "dist", point: this.streets[+st.dataset.street].p });
+    if (st) return this.askSpot(this.spots[+st.dataset.street]);
+    const act = e.target.closest("[data-spot]");
+    if (act) {
+      const x = this.picked, me = myPos();
+      if (act.dataset.spot === "back") { setMarker(app.map, "spot", null, { className: "pin" }); return this.renderResults($("home-q").value.trim()); }
+      if (act.dataset.spot === "near") return go("find", { tab: "dist", point: x.p });
+      const dest = { p: x.p, label: x.title };
+      return go("plan", me ? { origin: { p: me, label: "Mi ubicación" }, dest } : { dest });
+    }
     const b = e.target.closest("[data-open]");
     if (!b) return;
     const x = this.items.get(b.dataset.open);
     if (x.t === "poste") go("poste", { id: x.id });
     else go("route", { routeId: x.routeId, dirIdx: x.dirIdx, board: x.board });
+  },
+
+  // Calle o lugar elegido: ¿ver los postes de alrededor o cómo llegar hasta allí?
+  askSpot(x) {
+    const net = app.net, near = stopsNear(net, x.p, 400, 8);
+    this.picked = x;
+    $("home-res").innerHTML = `<div class="spot-ask">
+        <button class="res-back" data-spot="back">${ic("back", 16)} Resultados</button>
+        <div class="spot-name"><b>${esc(x.title)}</b>${x.sub ? `<span class="meta">${esc(x.sub)}</span>` : ""}</div>
+        <div class="quick spot-acts">
+          <button class="qchip" data-spot="near">${tile("near", "#e30613")}Consultar postes cercanos<small>${near.length ? `${near.length} a menos de 400 m` : "los más próximos"}</small></button>
+          <button class="qchip" data-spot="go">${tile("route", "#ffd400", "#0b0b0d")}Ir allí<small>${myPos() ? "desde tu ubicación" : "eliges desde dónde"}</small></button>
+        </div>
+      </div>`;
+    setPostes(app.map, near.map(({ id }) => ({ id, p: net.stops[id].p, label: net.stops[id].tram ? net.stops[id].name : String(net.stops[id].code) })));
+    clearTimeout(this.fitT);
+    setMarker(app.map, "spot", x.p, { className: "pin" });
+    // Centrado en la parte del mapa que no tapa el panel.
+    const [lon, lat] = x.p;
+    fitTo([[lon - 0.003, lat - 0.002], [lon + 0.003, lat + 0.002]], { maxZoom: 16 });
   },
 
   // ---------- Favoritos y recientes ----------

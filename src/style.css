@@ -937,3 +937,14 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
   #sheet { top: 78px !important; border-top: 0; border-radius: 0 0 8px 8px; }
   body[data-view="menu"] #sheet { top: 12px !important; border-top: 2px solid var(--frame); border-radius: 8px; }
 }
+
+/* Buscador: calle o lugar elegido → ¿postes cercanos o ir allí? */
+.spot-ask { display: flex; flex-direction: column; gap: 10px; }
+.res-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; font: inherit; font-size: 14px; font-weight: 700; color: var(--mute); background: none; border: 0; padding: 4px 0; cursor: pointer; }
+.res-back:hover { color: var(--ink); }
+.spot-name { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--frame); border-radius: 8px; }
+.spot-name b { font-size: 18px; }
+.quick.spot-acts { grid-template-columns: repeat(2, 1fr); }
+.spot-acts .qchip { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 64px; padding: 8px 12px; text-align: left; flex-wrap: wrap; font-size: 15px; font-weight: 900; }
+.spot-acts .qchip small { flex-basis: 100%; padding-left: 46px; margin-top: -10px; }
+@media (max-width: 420px) { .quick.spot-acts { grid-template-columns: 1fr; } }
