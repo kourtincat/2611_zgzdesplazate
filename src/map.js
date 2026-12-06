@@ -44,15 +44,19 @@ export async function createMap(container, bounds) {
   g.beginPath(); g.moveTo(11, 7); g.lineTo(21, 16); g.lineTo(11, 25); g.stroke();
   map.addImage("chev", { width: 32, height: 32, data: g.getImageData(0, 0, 32, 32).data }, { sdf: true });
 
+  // Edificios por encima de calles y por debajo de los rótulos (barrios, nombres de calle): primer rótulo visible
+  // tras la última capa de líneas del estilo base.
+  const base = map.getStyle().layers, lastLine = base.findLastIndex((l) => l.type === "line");
+  const labelsFrom = base.find((l, i) => i > lastLine && l.type === "symbol" && l.layout?.visibility !== "none")?.id;
   map.addLayer({
     id: "buildings-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 13,
     paint: {
       "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0d0e11", 60, "#1a1c22"],
       "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
-      "fill-extrusion-opacity": 0.85,
+      "fill-extrusion-opacity": 1,
     },
-  });
+  }, labelsFrom);
   for (const id of ["net", "sel", "alt", "trip", "plan", "arrows", "stops", "postes", "buses", "bizi", "places"]) map.addSource(id, { type: "geojson", data: EMPTY });
   const round = { "line-cap": "round", "line-join": "round" };
   map.addLayer({ id: "net", type: "line", source: "net", layout: round, paint: { "line-color": ["get", "color"], "line-width": 2.5, "line-opacity": ["get", "op"] } });
@@ -175,7 +179,7 @@ export function setMapTheme(map, theme) {
     : ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0d0e11", 60, "#1a1c22"]);
   // Modo claro: las caras de los edificios con poco contraste entre sí (luz suave, sin degradado vertical y algo
   // transparentes); con el contraste del modo oscuro se veían dientes de sierra en las aristas.
-  map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", light ? 0.6 : 0.85);
+  map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", light ? 0.6 : 1); // opacos en oscuro: translúcidos se veían unos a través de otros
   map.setPaintProperty("buildings-3d", "fill-extrusion-vertical-gradient", !light);
   map.setLight(light ? { anchor: "viewport", intensity: 0.15, color: "#ffffff" } : { anchor: "viewport", intensity: 0.5, color: "#ffffff" });
   map.setPaintProperty("plan-walk", "line-color", light ? "#222" : "#fff");
