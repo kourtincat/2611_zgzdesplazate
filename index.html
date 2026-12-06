@@ -30,13 +30,13 @@
     <div id="wl-logo" aria-hidden="true"></div>
     <div class="welcome-step" data-step="1">
       <p class="label">ZGZ Desplázate</p>
-      <h1>Bus y tranvía de Zaragoza, claro como un plano de metro</h1>
+      <h1><span class="nw">Bus y tranvía de Zaragoza,</span> <span class="nw">claro como</span> <span class="nw">un plano de metro</span></h1>
       <p>Encuentra tu parada, mira por dónde viene el bus y cuánto le queda de verdad.</p>
       <button class="cta" id="start-btn">Empezar</button>
     </div>
     <div class="welcome-step" data-step="social" hidden>
       <p class="label">Funciones sociales · anónimas</p>
-      <h1>Entre todos, la hora de verdad</h1>
+      <h1><span class="nw">Entre todos,</span> <span class="nw">la hora de verdad</span></h1>
       <div id="wl-chart" class="wl-chart" aria-hidden="true"></div>
       <p>Cuando marcas <b>«Estoy en la parada»</b> o <b>«He cogido el bus»</b> sumas una muestra anónima. Con muchas, cada bus tiene su franja real —el de las 6:35 pasa de verdad entre 6:35 y 6:40, todos los días— para que no lo pierdas.</p>
       <p class="wl-small">Esas muestras también corrigen el mapa de rutas (desvíos, obras, paradas provisionales). Sin cuenta ni datos personales; se puede desactivar en la llave inglesa.</p>
@@ -45,29 +45,31 @@
     </div>
     <div class="welcome-step" data-step="open" hidden>
       <p class="label">Datos abiertos</p>
-      <h1>Esto existe gracias a los datos abiertos</h1>
-      <div class="wl-notif" role="note">
-        <span class="wl-notif-ic" aria-hidden="true">🔓</span>
-        <span><b>Open data, de verdad útil</b>
-        Líneas, paradas y horarios salen del Punto de Acceso Nacional del <b>Ministerio de Transportes y Movilidad Sostenible</b>; Bizi y otros datos, de la política de datos abiertos del <b>Ayuntamiento de Zaragoza</b>.</span>
-      </div>
-      <p>Sin esos datos públicos esta app no sería posible. Y lo que aportamos entre todos también se publica en abierto, para cualquiera.</p>
+      <h1><span class="nw">Esto existe gracias a</span> <span class="nw">los datos abiertos</span></h1>
+      <ul class="wl-points">
+        <li><span class="ic-tile" style="background:#1e88e5" data-ic="gov"></span><span><b>Ministerio de Transportes</b><br><span class="nw">líneas, paradas y horarios</span></span></li>
+        <li><span class="ic-tile" style="background:#e30613" data-ic="gov"></span><span><b>Ayuntamiento de Zaragoza</b><br><span class="nw">Bizi y su política de open data</span></span></li>
+        <li><span class="ic-tile" style="background:#6cb33f" data-ic="data"></span><span><b>Lo que aportas tú</b><br><span class="nw">también se publica en abierto</span></span></li>
+      </ul>
       <button class="cta" id="open-next">Siguiente</button>
     </div>
     <div class="welcome-step" data-step="colabora" hidden>
       <p class="label">Colabora</p>
-      <h1>La mejoramos entre todos</h1>
-      <ul class="wl-list">
-        <li><span aria-hidden="true">🐞</span><span><b>¿Algo falla?</b> Avísanos y lo arreglamos.</span></li>
-        <li><span aria-hidden="true">💡</span><span><b>¿Una idea?</b> Cuéntala en el buzón de sugerencias, anónimo.</span></li>
-        <li><span aria-hidden="true">🛠️</span><span><b>Código abierto:</b> revísalo o propón cambios.</span></li>
+      <h1><span class="nw">La mejoramos</span> <span class="nw">entre todos</span></h1>
+      <ul class="wl-points">
+        <li><span class="ic-tile" style="background:#e6007e" data-ic="bug"></span><span><b>¿Algo falla?</b><br><span class="nw">avísanos y lo arreglamos</span></span></li>
+        <li><span class="ic-tile" style="background:#ffd400;color:#0b0b0d" data-ic="bulb"></span><span><b>¿Tienes una idea?</b><br><span class="nw">propónla, es anónimo</span></span></li>
+        <li><span class="ic-tile" style="background:#1e88e5" data-ic="code"></span><span><b>Código abierto</b><br><span class="nw">revísalo o mejóralo</span></span></li>
       </ul>
-      <p class="wl-small">Todo eso, la privacidad y los créditos están en <b class="wl-info-ref"></b> <b>Información</b>, el botón junto al logo en el panel del inicio.</p>
+      <div class="wl-where">
+        <span class="wl-where-t">Dónde está el buzón</span>
+        <span class="wl-path"><span>Inicio</span><span class="wl-sep" aria-hidden="true">›</span><span class="wl-path-btn" data-ic="info" aria-label="botón Información"></span><span>Información</span><span class="wl-sep" aria-hidden="true">›</span><span class="wl-path-end" ><span data-ic="mail"></span>Sugerencias</span></span>
+      </div>
       <button class="cta" id="colabora-next">Seguir</button>
-      <button class="text-btn" id="colabora-buzon">Escribir una sugerencia ahora</button>
+      <button class="text-btn" id="colabora-buzon">Abrir el buzón ahora</button>
     </div>
     <div class="welcome-step" data-step="2" hidden>
-      <h1>¿Usamos tu ubicación?</h1>
+      <h1><span class="nw">¿Usamos</span> <span class="nw">tu ubicación?</span></h1>
       <p>Para mostrarte las paradas más cercanas. No se guarda ni se envía a ningún sitio.</p>
       <button class="cta" id="gps-yes">Usar mi ubicación</button>
       <button class="ghost-btn" id="gps-no">Ahora no, elegiré en el mapa</button>

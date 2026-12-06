@@ -69,7 +69,7 @@ $("start-btn").onclick = () => wlStep("social");
 const socialChoice = (on) => { app.social = on; pref.set("pw-social", on ? "1" : "0"); paintSocial(); wlStep("open"); };
 $("open-next").onclick = () => wlStep("colabora");
 $("colabora-next").onclick = () => wlStep("2");
-document.querySelector(".wl-info-ref").innerHTML = ic("info");
+for (const el of $("welcome").querySelectorAll("[data-ic]")) el.innerHTML = ic(el.dataset.ic, el.classList.contains("ic-tile") ? 22 : 16);
 // Atajo al buzón: termina la bienvenida (sin preguntar la ubicación) y abre Información › Sugerencias.
 $("colabora-buzon").onclick = async () => { pref.set("pw-welcomed", "1"); await Promise.all([ready, wlOut()]); go("info", { section: "sugerencias" }); };
 $("social-yes").onclick = () => socialChoice(true);

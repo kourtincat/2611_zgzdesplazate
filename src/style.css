@@ -85,6 +85,8 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 .overlay > .wl-wrap { margin: auto; }
 .welcome-step { max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .welcome-step[hidden] { display: none; }
+.nw { white-space: nowrap; }
+.welcome-step h1, .welcome-step p { text-wrap: balance; }
 .welcome-step h1 { font-size: 30px; line-height: 1.05; font-weight: 900; letter-spacing: -.8px; margin: 0; }
 .welcome-step p { color: var(--soft); margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
 .welcome-step .label { margin: 0; }
@@ -146,17 +148,21 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 #welcome[data-stage="open"] #wl-logo path, #welcome[data-stage="colabora"] #wl-logo path { animation: none; stroke-dashoffset: 0; }
 #welcome[data-stage="open"] #wl-logo circle:not(.wl-ping), #welcome[data-stage="colabora"] #wl-logo circle:not(.wl-ping) { animation: none; transform: scale(1); }
 #welcome[data-stage="open"] #wl-logo .wl-arrows, #welcome[data-stage="colabora"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 0s; }
-.wl-notif { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; padding: 12px 14px; border-radius: 10px;
-  background: var(--card, #111); border: 1px solid var(--rule, #2a2a2a); border-left: 4px solid #ffd400; font-size: 14px; line-height: 1.4; color: var(--soft);
-  animation: wl-notif .6s cubic-bezier(.2,1.3,.4,1) .35s both !important; }
-.wl-notif b:first-child { display: block; color: var(--ink, #fff); margin-bottom: 2px; }
-.wl-notif-ic { font-size: 22px; line-height: 1; }
-@keyframes wl-notif { from { opacity: 0; transform: translateY(-18px) scale(.96); } }
-.wl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; }
-.wl-list li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--rule, #2a2a2a); border-radius: 8px; background: var(--card, #111); color: var(--soft); font-size: 14.5px; line-height: 1.35; }
-.wl-list li > span:first-child { font-size: 20px; }
-.wl-list b { color: var(--ink, #fff); }
-.wl-info-ref { display: inline-flex; vertical-align: -4px; } .wl-info-ref .ic { width: 18px; height: 18px; }
+/* Viñetas con pictograma propio sobre cuadro de color (como los accesos del inicio), sin tarjetas. */
+.wl-points { list-style: none; margin: 2px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 330px; text-align: left; }
+.wl-points li { display: flex; gap: 14px; align-items: center; font-size: 15px; line-height: 1.3; color: var(--soft); }
+.wl-points li > .ic-tile { width: 40px; height: 40px; }
+.wl-points b { color: var(--ink); font-weight: 800; }
+.welcome-step:not([hidden]) .wl-points li { animation: wl-up .45s cubic-bezier(.2,.9,.3,1) both; }
+.wl-points li:nth-child(2) { animation-delay: .1s !important; } .wl-points li:nth-child(3) { animation-delay: .2s !important; }
+/* Dónde está el buzón: ruta Inicio › (i) Información › Buzón, con los mismos iconos que verás en la app. */
+.wl-where { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wl-where-t { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.wl-path { display: flex; flex-wrap: nowrap; white-space: nowrap; justify-content: center; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+.wl-sep { color: var(--mute); }
+.wl-path-btn { display: inline-grid; place-items: center; width: 26px; height: 26px; border: 1.5px solid var(--rule2); border-radius: 6px; }
+.wl-path-end { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 6px; background: var(--ink); color: var(--on-ink); white-space: nowrap; }
+.wl-path .ic { width: 16px; height: 16px; }
 /* Pantallas bajas: todo más compacto para que el paso social quepa sin scroll en la mayoría de móviles. */
 @media (max-height: 820px) {
   .wl-wrap { gap: 10px; }
@@ -167,7 +173,7 @@ body:not([data-view="welcome"]) #welcome { display: none; }
   #welcome[data-stage="social"] #wl-logo svg { --z: .64; transform: scale(.64); }
   .wl-chart svg { width: 250px; }
   #welcome[data-stage="open"] #wl-logo, #welcome[data-stage="colabora"] #wl-logo { width: 96px; height: 96px; }
-  .wl-list li { padding: 8px 10px; font-size: 14px; }
+  .wl-points { gap: 9px; } .wl-points li { font-size: 14px; } .wl-points li > .ic-tile { width: 36px; height: 36px; }
 }
 .welcome-step .wl-small { font-size: 13.5px; color: var(--mute); margin-top: -4px; }
 .wl-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; font: 700 10px "Inter Tight", system-ui, sans-serif; }
