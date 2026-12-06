@@ -186,6 +186,7 @@ export function toUrl(name, p = {}) {
     if (both && p.sel === "bizi") Object.assign(o, { modo: "bizi", sube: p.bz?.[0], baja: p.bz?.[1] });
     else if (both && p.via) Object.assign(o, { modo: "bus", linea: p.via.replace(/-/g, ","), sube: p.sube, baja: p.baja });
     else if (both && p.sel != null) o.opcion = p.sel + 1;
+    if (both && p.sel == null && p.ver && p.ver !== "bus") o.ver = p.ver; // pestaña de la lista: más rápida / bizi
     return "/ir" + qs(o);
   }
   if (name === "info") return p.section ? `/info/${p.section}` : "/info";
@@ -237,7 +238,7 @@ export function fromUrl(loc = location) {
     const n = +(q.get("opcion") ?? seg(all, "opcion"));
     const via = both && modo === "bus" && lineas ? lineas.toLowerCase().replace(/,/g, "-") : null;
     const sel = !both ? null : modo === "bizi" ? "bizi" : via ? 0 : n > 0 ? n - 1 : null;
-    return { name: "plan", params: { origin: place(o), dest: place(d), sel, via, bz, sube: via ? q.get("sube") : null, baja: via ? q.get("baja") : null } };
+    return { name: "plan", params: { origin: place(o), dest: place(d), sel, via, bz, sube: via ? q.get("sube") : null, baja: via ? q.get("baja") : null, ver: ["rapida", "bizi"].includes(q.get("ver")) ? q.get("ver") : null } };
   }
   if (a === "info") return { name: "info", params: { section: b || null } };
   return null;

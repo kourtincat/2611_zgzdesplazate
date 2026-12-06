@@ -120,29 +120,58 @@ export default {
     // Opción de bus elegida por sus líneas (la URL); si ya no sale entre las mejores, se vuelve a la lista.
     if (p.via) { const i = this.options.findIndex((o) => viaOf(o) === p.via); this.sel = i >= 0 ? i : null; }
     if (this.sel != null && this.options[this.sel]) return this.renderDetail(chips);
-    const walkOnly = dist < 1500 ? `<div class="opt walk"><b>🚶 Andando ≈ ${walkMin(dist)} min</b><span class="meta">${Math.round(dist * DETOUR)} m aprox.</span></div>` : "";
-    $("sheet-body").innerHTML = `${chips}<h3 class="step-title">Cómo llegar</h3>${walkOnly}<div id="pl-bizi"></div>
-      ${this.options.map((o, i) => `<div class="opt" data-opt="${i}" role="button" tabindex="0">
-        <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · ${o.legs.length > 1 ? "1 transbordo" : "directo"}</span></div>
-        <div class="opt-legs">🚶 ${walkMin(o.legs[0].walk)}' ${o.legs.map((l, k) => `${k ? `<span class="xfer">⇄ ${walkMin(l.walk)}'</span>` : ""}<span class="leg">${badge(l.route, "xs")}<small>${l.to - l.from} par.</small></span>`).join(" ")} 🚶 ${walkMin(o.endWalk)}'</div>
-        <div class="opt-foot"><button class="opt-go" data-opt="${i}">Iniciar →</button></div>
-      </div>`).join("") || `<p class="meta">No encontramos una combinación con ≤ 1 transbordo y paradas a menos de 750 m. Prueba a mover el origen o el destino.</p>`}
-      <p class="meta">Estimación con frecuencias del horario y tiempos entre paradas del GTFS; el primer bus se confirma con Avanza al abrir la opción.</p>`;
-    if (this.options[0]) this.drawOption(this.options[0]);
-    this.loadBiziOption();
+    // Tres pestañas bajo «Cómo llegar»: Bus/Tranvía (por defecto), La más rápida (todo mezclado por tiempo) y Bizi.
+    const tab = p.ver || "bus";
+    const tabs = `<div class="tabs pl-tabs" role="tablist">${[["bus", "Bus / Tranvía"], ["rapida", "Más rápida"], ["bizi", "Bizi"]]
+      .map(([k, t]) => `<button role="tab" data-ver="${k}" aria-selected="${k === tab}" class="${k === tab ? "on" : ""}">${t}</button>`).join("")}</div>`;
+    const walkOnly = dist < 1500 ? this.walkCard(dist) : "";
+    const none = `<p class="meta">No encontramos una combinación con ≤ 1 transbordo y paradas a menos de 750 m. Prueba a mover el origen o el destino.</p>`;
+    const note = `<p class="meta">Estimación con frecuencias del horario y tiempos entre paradas del GTFS; el primer bus se confirma con Avanza al abrir la opción.</p>`;
+    const head = `${chips}<h3 class="step-title">Cómo llegar</h3>${tabs}`;
+    if (tab === "bus") {
+      $("sheet-body").innerHTML = `${head}${this.options.map((o, i) => this.optCard(o, i)).join("") || none}${walkOnly}${note}`;
+      if (this.options[0]) this.drawOption(this.options[0]);
+      return;
+    }
+    $("sheet-body").innerHTML = `${head}<div id="pl-list"><p class="meta">${tab === "bizi" ? "Buscando estaciones Bizi…" : "Comparando bus, tranvía, Bizi y a pie…"}</p></div>`;
+    this.loadBiziList(tab, dist, none, note);
   },
 
-  // Bizi como un medio más: andar a una estación con bicis, pedalear hasta otra con anclajes libres y andar al destino.
-  async loadBiziOption() {
-    const p = app.params, o = await biziTrip(p.origin.p, p.dest.p);
-    const box = $("pl-bizi");
-    if (!box || !o || app.view !== this || app.params !== p) return;
-    this.bizi = o;
-    box.innerHTML = `<div class="opt bizi-opt" data-bizi role="button" tabindex="0">
+  walkCard(dist) { return `<div class="opt walk"><b>🚶 Andando ≈ ${walkMin(dist)} min</b><span class="meta">${Math.round(dist * DETOUR)} m aprox.</span></div>`; },
+  optCard(o, i) {
+    return `<div class="opt" data-opt="${i}" role="button" tabindex="0">
+      <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · ${o.legs.length > 1 ? "1 transbordo" : "directo"}</span></div>
+      <div class="opt-legs">🚶 ${walkMin(o.legs[0].walk)}' ${o.legs.map((l, k) => `${k ? `<span class="xfer">⇄ ${walkMin(l.walk)}'</span>` : ""}<span class="leg">${badge(l.route, "xs")}<small>${l.to - l.from} par.</small></span>`).join(" ")} 🚶 ${walkMin(o.endWalk)}'</div>
+      <div class="opt-foot"><button class="opt-go" data-opt="${i}">Iniciar →</button></div>
+    </div>`;
+  },
+  biziCard(o) {
+    return `<div class="opt bizi-opt" data-bizi role="button" tabindex="0">
       <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · en Bizi</span></div>
       <div class="opt-legs">🚶 ${walkMin(o.walkA)}' <span class="leg">${badge(BIZI, "xs")}<small>${Math.round(o.ride / 60)}'</small></span> 🚶 ${walkMin(o.walkB)}'</div>
       <div class="bz-pair">${bzChip(o.from, "bikes")}<span aria-hidden="true">→</span>${bzChip(o.to, "docks")}</div>
       <div class="opt-foot"><button class="opt-go" data-bizi>Ver ruta →</button></div></div>`;
+  },
+
+  // Bizi como un medio más: andar a una estación con bicis, pedalear hasta otra con anclajes libres y andar al destino.
+  // «Más rápida»: bus/tranvía, Bizi y a pie (si es corto) juntos, ordenados por tiempo total. «Bizi»: sólo la bici.
+  async loadBiziList(tab, dist, none, note) {
+    const p = app.params, o = await biziTrip(p.origin.p, p.dest.p);
+    const box = $("pl-list");
+    if (!box || app.view !== this || app.params !== p) return;
+    this.bizi = o;
+    if (tab === "bizi") {
+      box.innerHTML = o ? this.biziCard(o) : `<p class="meta">Ahora no hay estaciones Bizi con bicis y anclajes libres cerca de este trayecto (o es demasiado corto para que compense).</p>`;
+      if (o) this.drawBizi(o);
+      return;
+    }
+    const all = [
+      ...this.options.map((x, i) => ({ t: x.total, html: this.optCard(x, i), draw: () => this.drawOption(x) })),
+      ...(o ? [{ t: o.total, html: this.biziCard(o), draw: () => this.drawBizi(o) }] : []),
+      ...(dist < 1500 ? [{ t: walkMin(dist) * 60, html: this.walkCard(dist), draw: () => {} }] : []),
+    ].sort((a, b) => a.t - b.t);
+    box.innerHTML = all.length ? all.map((x) => x.html).join("") + note : none;
+    all[0]?.draw();
   },
 
   // Detalle Bizi: estaciones elegidas (en la URL), disponibilidad en vivo (cada minuto) y ruta en bici por calles.
@@ -251,6 +280,8 @@ export default {
 
   onClick(e) {
     const t = e.target;
+    const ver = t.closest("[data-ver]");
+    if (ver) { if (ver.dataset.ver !== (app.params.ver || "bus")) go("plan", { ...app.params, ver: ver.dataset.ver }, { replace: true }); return; }
     const pl = t.closest("[data-place]");
     if (pl) { const x = PLACES.find((y) => y.id === pl.dataset.place); return this.set(this.stage, { p: x.p, label: x.name }); }
     const res = t.closest("[data-res]");

@@ -135,7 +135,7 @@ map.on("click", (e) => {
   if (f && app.view?.onFeature?.(f)) return;
   if (f?.layer.id === "bizi" && onBiziClick(f)) return;
   // Poste tocado en una pantalla que no lo gestiona (p. ej. el inicio con tus favoritos): abrir su ficha.
-  if (f?.layer.id === "postes" && app.view?.name !== "poste") { go("poste", { id: f.properties.id }); return; }
+  if (f?.layer.id === "postes" && app.view?.name !== "poste" && net.stops[f.properties.id]) { go("poste", { id: f.properties.id }); return; }
   const p = [e.lngLat.lng, e.lngLat.lat];
   if (app.view?.onMapClick?.(p)) return;
   setPick(p, "Punto elegido"); // aparece "Empezar aquí"
