@@ -26,6 +26,11 @@ import { vapidPublicKey, addWait, updateWait, removeWait } from "./push.mjs";
 import { hit } from "./stats.mjs";
 import { initBoardings, recordBoarding, undoBoarding, setBoardingDest, boardingStats, activity, posteActivity } from "./boardings.mjs";
 import { addFeedback, listFeedback } from "./feedback.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+const BUZON_FILE = fileURLToPath(new URL("./buzon.html", import.meta.url));
+let buzonCache = null;
+const BUZON_HTML = () => (buzonCache ??= readFileSync(BUZON_FILE, "utf8"));
 import { bizi } from "./bizi.mjs";
 import { alerts } from "./alerts.mjs";
 import { bikeRoute } from "./bikeroute.mjs";
@@ -73,7 +78,7 @@ const readBody = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) =
 // Límite de peticiones por origen, sólo en memoria (no se guarda ni se registra ninguna IP): evita que alguien llene
 // el disco con sugerencias o «He subido» falsos, o use este servidor para saturar Avanza, el buscador o las rutas en bici.
 const LIMITS = [
-  [/^\/api\/feedback$/, "POST", 6, 3600e3], [/^\/api\/boarded/, "POST", 30, 3600e3], [/^\/api\/(wait|checkin|board)/, "POST", 60, 3600e3],
+  [/^\/api\/feedback$/, "POST", 6, 3600e3], [/^\/api\/feedback$/, "GET", 10, 900e3], // 10 intentos de contraseña cada 15 min [/^\/api\/boarded/, "POST", 30, 3600e3], [/^\/api\/(wait|checkin|board)/, "POST", 60, 3600e3],
   [/^\/api\/(geocode|bikeroute)$/, null, 60, 60e3], [/^\/api\/scan$/, null, 20, 60e3], [/^\/api\//, null, 240, 60e3],
 ];
 const hits = new Map();
@@ -89,6 +94,11 @@ function limited(req, pathname) {
 
 export async function handleApi(req, res, next) {
   const url = new URL(req.url, "http://x");
+  // Página privada del buzón (fuera de la app; sin indexar). Los datos los pide ella a /api/feedback con contraseña.
+  if (url.pathname === "/buzon" || url.pathname === "/buzon/") {
+    res.setHeader("Content-Type", "text/html; charset=utf-8"); res.setHeader("Cache-Control", "no-store"); res.setHeader("X-Robots-Tag", "noindex, nofollow");
+    return res.end(BUZON_HTML());
+  }
   if (!url.pathname.startsWith("/api/")) return next?.();
   boot();
   const q = (k) => url.searchParams.get(k);

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Buzón · ZGZ Desplázate</title>
+<link rel="icon" href="/icons/icon-192.png">
+<!-- Página privada del buzón de sugerencias: pide la contraseña, la manda a /api/feedback (cabecera Authorization)
+     y muestra las sugerencias. La contraseña sólo se guarda en esta pestaña (sessionStorage) hasta que la cierras. -->
+<style>
+  :root { --bg: #000; --card: #0d0e12; --rule: #23252b; --ink: #f4f4f5; --soft: #c9ccd2; --mute: #8a8d94; --bus: #ffd400; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 15px/1.45 "Inter Tight", system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 18px 40px; }
+  header { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  header a { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-size: 18px; }
+  header b { font-weight: 900; }
+  header .tag { margin-left: auto; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  h1 { font-size: 28px; font-weight: 900; letter-spacing: -.6px; margin: 4px 0 6px; text-wrap: balance; }
+  .meta { color: var(--mute); font-size: 13.5px; margin: 0; text-wrap: balance; }
+  form { display: flex; flex-direction: column; gap: 10px; margin-top: 18px; }
+  input { height: 50px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font: inherit; font-size: 16px; }
+  input:focus { outline: 2px solid var(--bus); outline-offset: 1px; }
+  button { font: inherit; cursor: pointer; }
+  .cta { height: 50px; border: 0; border-radius: 6px; background: var(--bus); color: #0b0b0d; font-weight: 900; font-size: 16px; }
+  .err { color: #ff8a80; font-size: 14px; min-height: 1.4em; margin: 0; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 18px 0 12px; }
+  .chip { height: 34px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--rule); background: none; color: var(--soft); font-weight: 700; font-size: 13.5px; }
+  .chip.on { background: var(--ink); border-color: var(--ink); color: #0b0b0d; }
+  .chip small { opacity: .7; margin-left: 4px; }
+  .ghost { margin-left: auto; height: 34px; padding: 0 10px; border: 0; background: none; color: var(--mute); font-weight: 700; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  li { display: grid; grid-template-columns: 38px 1fr; gap: 12px; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--card); }
+  .tile { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 6px; color: #fff; }
+  .tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .k-idea .tile { background: #ffd400; color: #0b0b0d; } .k-error .tile { background: #e6007e; } .k-otro .tile { background: #1e88e5; }
+  .head { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 12.5px; color: var(--mute); }
+  .head b { color: var(--ink); font-size: 13.5px; }
+  .txt { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--soft); }
+  .empty { padding: 30px 0; text-align: center; color: var(--mute); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a href="/" aria-label="Ir a la app"><svg viewBox="0 0 100 100" width="36" height="36" aria-hidden="true"><path d="M12 88 L88 12" stroke="#6cb33f" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M70 30 H96" stroke="#1e88e5" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M4 70 H30" stroke="#e6007e" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M30 30 H70 L30 70 H70" stroke="#e30613" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="30" cy="30" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="70" cy="70" r="5.5" fill="#fff" stroke="#000" stroke-width="3"/><circle cx="70" cy="30" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/><circle cx="30" cy="70" r="6.5" fill="#ffd400" stroke="#000" stroke-width="3"/></svg><span>ZGZ <b>Desplázate</b></span></a>
+    <span class="tag" id="tag">Privado</span><button class="ghost" id="out" hidden>Salir</button>
+  </header>
+
+  <section id="login">
+    <h1>Buzón de sugerencias</h1>
+    <p class="meta">Lo que la gente envía desde Información › Sugerencias. Anónimo: día, tipo, pantalla y texto.</p>
+    <form id="f" autocomplete="on">
+      <input id="pass" type="password" name="password" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña" required>
+      <button class="cta" type="submit">Entrar</button>
+      <p class="err" id="err" role="alert"></p>
+    </form>
+  </section>
+
+  <section id="box" hidden>
+    <h1>Buzón de sugerencias</h1>
+    <p class="meta" id="sum"></p>
+    <div class="bar" id="bar"></div>
+    <ol id="list"></ol>
+  </section>
+</main>
+<script>
+  const KINDS = { idea: "Idea", error: "Algo falla", otro: "Otro" };
+  const ICONS = {
+    idea: '<path d="M9 18h6M10 21h4M8.5 15A6 6 0 1 1 15.5 15c-.9.7-1.5 1.6-1.5 2.5h-4c0-.9-.6-1.8-1.5-2.5Z"/>',
+    error: '<rect x="7" y="8" width="10" height="12" rx="5"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M12 12v8M3 13h4M17 13h4M4 8l3 2M20 8l-3 2M4 19l3-2M20 19l-3-2"/>',
+    otro: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 6 8.5 7 8.5-7"/>',
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const fmtDay = (d) => new Date(d + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  let items = [], filter = "all";
+
+  async function load(pass) {
+    const r = await fetch("/api/feedback", { headers: { Authorization: "Bearer " + pass }, cache: "no-store" });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body.error || (r.status === 429 ? "Demasiados intentos. Espera unos minutos." : "No se ha podido entrar"));
+    return body;
+  }
+  function render() {
+    const n = (k) => items.filter((x) => x.kind === k).length;
+    $("sum").textContent = items.length ? `${items.length} en total · la última, ${fmtDay(items[0].day)}` : "Todavía no ha llegado ninguna.";
+    $("bar").innerHTML = [["all", "Todas", items.length], ...Object.keys(KINDS).map((k) => [k, KINDS[k], n(k)])]
+      .map(([k, t, c]) => `<button class="chip ${filter === k ? "on" : ""}" data-f="${k}">${t}<small>${c}</small></button>`).join("");
+    const list = items.filter((x) => filter === "all" || x.kind === filter);
+    $("list").innerHTML = list.map((x) => `<li class="k-${esc(x.kind)}"><span class="tile"><svg viewBox="0 0 24 24">${ICONS[x.kind] || ICONS.otro}</svg></span>
+      <div><div class="head"><b>${esc(KINDS[x.kind] || x.kind)}</b><span>${esc(fmtDay(x.day))}</span>${x.view ? `<span>desde «${esc(x.view)}»</span>` : ""}</div>
+      <p class="txt">${esc(x.text)}</p></div></li>`).join("") || `<li class="empty" style="display:block">Nada en esta categoría.</li>`;
+  }
+  function show(data) {
+    items = data.slice().reverse(); // lo más reciente arriba
+    $("login").hidden = true; $("box").hidden = false; $("tag").hidden = true; $("out").hidden = false; render();
+  }
+  $("bar").onclick = (e) => {
+    const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); }
+  };
+  $("out").onclick = () => { sessionStorage.removeItem("buzon"); location.reload(); };
+  $("f").onsubmit = async (e) => {
+    e.preventDefault(); $("err").textContent = "";
+    const pass = $("pass").value;
+    try { show(await load(pass)); sessionStorage.setItem("buzon", pass); }
+    catch (x) { $("err").textContent = x.message; $("pass").select(); }
+  };
+  const saved = sessionStorage.getItem("buzon");
+  if (saved) load(saved).then(show).catch(() => sessionStorage.removeItem("buzon"));
+</script>
+</body>
+</html>
