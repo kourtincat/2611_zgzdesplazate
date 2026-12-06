@@ -90,6 +90,11 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 .wl-wrap { display: flex; flex-direction: column; align-items: center; gap: 18px; max-width: 420px; width: 100%; }
 #wl-logo { height: 150px; display: grid; place-items: center; transition: height .5s ease; }
 #wl-logo svg { width: 150px; height: 150px; overflow: visible; transition: transform .5s cubic-bezier(.3,1.4,.5,1); }
+/* Flechas de sentido: aparecen cuando las líneas ya están dibujadas (y tras rehacerse en el paso 2). */
+#wl-logo .wl-arrows { opacity: 0; transition: opacity .4s ease; }
+#welcome[data-stage="1"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 1.8s; }
+#welcome[data-stage="2"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 1.1s; }
+#welcome[data-stage="2"] #wl-logo .wl-arrows path, #wl-logo .wl-arrows path { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
 #wl-logo path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wl-draw .8s cubic-bezier(.6,0,.3,1) forwards; }
 #wl-logo .lg-red { animation-duration: 1.1s; }
 #wl-logo .lg-green { animation-delay: .75s; }
@@ -101,7 +106,8 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 #wl-logo circle.lg-x + circle.lg-x { animation-delay: 1.6s; }
 .wl-ping { fill: none; stroke: var(--bus); stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
 #welcome[data-stage="2"] #wl-logo { height: 140px; }
-#welcome[data-stage="2"] #wl-logo svg { transform: scale(.78) rotate(-8deg); }
+#welcome[data-stage="2"] #wl-logo svg { transform: scale(.82); animation: wl-zoom 1.1s cubic-bezier(.3,1.2,.4,1) both; }
+@keyframes wl-zoom { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 70% { transform: scale(.76); } 100% { transform: scale(.82); } }
 #welcome[data-stage="2"] #wl-logo path { animation: wl-redo 1.1s ease-in-out both; }
 #welcome[data-stage="2"] #wl-logo .lg-green, #welcome[data-stage="2"] #wl-logo .lg-blue, #welcome[data-stage="2"] #wl-logo .lg-pink { animation-name: wl-redo-rev; animation-delay: .1s; }
 #welcome[data-stage="2"] #wl-logo circle:not(.wl-ping) { transform: scale(1); animation: wl-blink 1.1s ease-in-out both; }
@@ -128,7 +134,7 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 @keyframes wl-up { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) {
   #wl-logo path, #wl-logo circle, .welcome-step > *, #welcome[data-stage] #wl-logo path, #welcome[data-stage] #wl-logo circle:not(.wl-ping) { animation: none !important; stroke-dashoffset: 0; transform: none; }
-  .wl-ping { display: none; } #wl-logo svg { transition: none; }
+  .wl-ping, #wl-logo .wl-arrows { display: none; } #wl-logo svg { transition: none; animation: none !important; }
 }
 .cta { width: 100%; height: 54px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-weight: 900; font-size: 17px; }
 .cta.small { width: auto; height: 42px; padding: 0 16px; font-size: 14px; }

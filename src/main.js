@@ -36,7 +36,17 @@ const ready = new Promise((ok) => (markReady = ok));
 // El logo nuevo hace de infografía: se dibuja, se rehace con un «estás aquí» en sus transbordos y sale disparado.
 {
   const pings = `<circle class="wl-ping" cx="${LOGO.right}" cy="${LOGO.top}" r="6.5"/><circle class="wl-ping" cx="${LOGO.left}" cy="${LOGO.bottom}" r="6.5"/>`;
-  $("wl-logo").innerHTML = logoSvg({ size: 150 }).replace("<path", `${pings}<path`);
+  // Flechas de sentido, como en las líneas del mapa: chevrones blancos que avanzan por cada línea del logo.
+  const L = LOGO, lines = [
+    [`M${L.left} ${L.top} H${L.right} L${L.left} ${L.bottom} H${L.right}`, 3, 3.6],     // la Z roja
+    [`M${L.left - L.greenOut} ${L.bottom + L.greenOut} L${L.right + L.greenOut} ${L.top - L.greenOut}`, 2, 2.4], // verde
+    [`M${L.right} ${L.top} H${L.blueTo}`, 1, 1.2],                                       // azul, hacia fuera
+    [`M${L.pinkFrom} ${L.bottom} H${L.left}`, 1, 1.2],                                   // rosa, hacia el transbordo
+  ];
+  const arrows = lines.flatMap(([d, n, dur]) => Array.from({ length: n }, (_, i) => `<path d="M-2.2 -3.2 L1.5 0 L-2.2 3.2" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <animateMotion path="${d}" dur="${dur}s" begin="${(-dur * i) / n}s" repeatCount="indefinite" rotate="auto"/>
+      <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;.12;.88;1" dur="${dur}s" begin="${(-dur * i) / n}s" repeatCount="indefinite"/></path>`)).join("");
+  $("wl-logo").innerHTML = logoSvg({ size: 150 }).replace("<path", `${pings}<path`).replace('<circle class="lg-st"', `<g class="wl-arrows">${arrows}</g><circle class="lg-st"`);
 }
 const wlStage = (k) => { $("welcome").dataset.stage = k; };
 const wlOut = () => new Promise((ok) => { wlStage("out"); setTimeout(ok, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 750); });
