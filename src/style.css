@@ -125,6 +125,11 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 /* Paso social: más texto, logo algo menor; infografía de muestras → franja real. */
 #welcome[data-stage="social"] #wl-logo { height: 110px; }
 #welcome[data-stage="social"] #wl-logo svg { transform: scale(.68); }
+/* «Me apunto» invita a pulsar (amarillo bus, como el «Ir aquí» del mapa); «Ahora no», discreto. */
+.cta.cta-go { background: var(--bus, #ffd400); color: #0b0b0d; box-shadow: 0 0 0 0 rgba(255,212,0,.5); animation: wl-up .5s cubic-bezier(.2,.9,.3,1) var(--d, 0s) both, cta-glow 2.2s ease-in-out 2.6s infinite; }
+@keyframes cta-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,212,0,.45); } 50% { box-shadow: 0 0 0 8px rgba(255,212,0,0); } }
+.text-btn { background: none; border: 0; padding: 6px 10px; color: var(--mute); font-weight: 600; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { .cta.cta-go { animation: none; } }
 .welcome-step .wl-small { font-size: 13.5px; color: var(--mute); margin-top: -4px; }
 .wl-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; font: 700 10px "Inter Tight", system-ui, sans-serif; }
 .wl-chart text { fill: var(--mute); text-anchor: middle; }

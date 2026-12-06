@@ -69,6 +69,12 @@ $("start-btn").onclick = () => wlStep("social");
 const socialChoice = (on) => { app.social = on; pref.set("pw-social", on ? "1" : "0"); paintSocial(); wlStep("2"); };
 $("social-yes").onclick = () => socialChoice(true);
 $("social-no").onclick = () => socialChoice(false);
+// «Cómo funciona» (menú del mapa): vuelve a lanzar la bienvenida desde el principio, con sus animaciones.
+function replayWelcome() {
+  for (const id of ["wl-logo", "wl-chart"]) $(id).innerHTML = $(id).innerHTML; // reinicia las animaciones
+  wlStep("1");
+  document.body.dataset.view = "welcome";
+}
 $("gps-yes").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "1"); await Promise.all([ready, wlOut()]); home(); const fix = await locate(); if (fix) fly({ center: fix.p, zoom: 15 }); };
 $("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "0"); await Promise.all([ready, wlOut()]); home(); };
 
@@ -128,6 +134,8 @@ $("social-btn").onclick = () => {
 };
 $("gps-btn").querySelector(".tm-ic").innerHTML = ic("locate");
 $("recenter-btn").querySelector(".tm-ic").innerHTML = ic("recenter");
+$("tour-btn").querySelector(".tm-ic").innerHTML = ic("info");
+$("tour-btn").onclick = () => replayWelcome();
 // Herramientas del mapa: llave inglesa arriba a la derecha que despliega tema, ubicación, vista inicial y social.
 $("tools-btn").innerHTML = ic("wrench");
 const toolsOpen = (on) => { $("tools-menu").hidden = !on; $("tools-btn").setAttribute("aria-expanded", String(on)); $("tools-btn").classList.toggle("on", on); };
