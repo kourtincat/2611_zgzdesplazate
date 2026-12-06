@@ -93,8 +93,8 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 /* Flechas de sentido: aparecen cuando las líneas ya están dibujadas (y tras rehacerse en el paso 2). */
 #wl-logo .wl-arrows { opacity: 0; transition: opacity .4s ease; }
 #welcome[data-stage="1"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 1.8s; }
-#welcome[data-stage="2"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 1.1s; }
-#welcome[data-stage="2"] #wl-logo .wl-arrows path, #wl-logo .wl-arrows path { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
+#welcome[data-stage="2"] #wl-logo .wl-arrows, #welcome[data-stage="social"] #wl-logo .wl-arrows { opacity: .95; transition-delay: 1.1s; }
+#welcome[data-stage] #wl-logo .wl-arrows path, #wl-logo .wl-arrows path { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; }
 #wl-logo path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wl-draw .8s cubic-bezier(.6,0,.3,1) forwards; }
 #wl-logo .lg-red { animation-duration: 1.1s; }
 #wl-logo .lg-green { animation-delay: .75s; }
@@ -105,12 +105,12 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 #wl-logo circle.lg-x { animation-delay: 1.45s; }
 #wl-logo circle.lg-x + circle.lg-x { animation-delay: 1.6s; }
 .wl-ping { fill: none; stroke: var(--bus); stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; }
-#welcome[data-stage="2"] #wl-logo { height: 140px; }
-#welcome[data-stage="2"] #wl-logo svg { transform: scale(.82); animation: wl-zoom 1.1s cubic-bezier(.3,1.2,.4,1) both; }
+#welcome[data-stage="2"] #wl-logo, #welcome[data-stage="social"] #wl-logo { height: 140px; }
+#welcome[data-stage="2"] #wl-logo svg, #welcome[data-stage="social"] #wl-logo svg { transform: scale(.82); animation: wl-zoom 1.1s cubic-bezier(.3,1.2,.4,1) both; }
 @keyframes wl-zoom { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 70% { transform: scale(.76); } 100% { transform: scale(.82); } }
-#welcome[data-stage="2"] #wl-logo path { animation: wl-redo 1.1s ease-in-out both; }
-#welcome[data-stage="2"] #wl-logo .lg-green, #welcome[data-stage="2"] #wl-logo .lg-blue, #welcome[data-stage="2"] #wl-logo .lg-pink { animation-name: wl-redo-rev; animation-delay: .1s; }
-#welcome[data-stage="2"] #wl-logo circle:not(.wl-ping) { transform: scale(1); animation: wl-blink 1.1s ease-in-out both; }
+#welcome[data-stage="2"] #wl-logo path, #welcome[data-stage="social"] #wl-logo path { animation: wl-redo 1.1s ease-in-out both; }
+#welcome[data-stage="2"] #wl-logo .lg-green, #welcome[data-stage="2"] #wl-logo .lg-blue, #welcome[data-stage="2"] #wl-logo .lg-pink, #welcome[data-stage="social"] #wl-logo .lg-green, #welcome[data-stage="social"] #wl-logo .lg-blue, #welcome[data-stage="social"] #wl-logo .lg-pink { animation-name: wl-redo-rev; animation-delay: .1s; }
+#welcome[data-stage="2"] #wl-logo circle:not(.wl-ping), #welcome[data-stage="social"] #wl-logo circle:not(.wl-ping) { transform: scale(1); animation: wl-blink 1.1s ease-in-out both; }
 #welcome[data-stage="2"] .wl-ping { animation: wl-ping 1.8s ease-out 1.1s infinite; }
 #welcome[data-stage="2"] .wl-ping + .wl-ping { animation-delay: 2s; }
 #welcome[data-stage="out"] { animation: wl-fade .6s ease .25s forwards; }
@@ -122,6 +122,25 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 .welcome-step > :nth-child(4) { --d: .24s; } .welcome-step > :nth-child(5) { --d: .32s; }
 #welcome[data-stage="0"] #wl-logo *, #welcome[data-stage="0"] .welcome-step > * { animation-play-state: paused; }
 #welcome[data-stage="1"] .welcome-step > * { animation-delay: calc(var(--d, 0s) + 1.2s); } /* tras dibujarse el logo */
+/* Paso social: más texto, logo algo menor; infografía de muestras → franja real. */
+#welcome[data-stage="social"] #wl-logo { height: 110px; }
+#welcome[data-stage="social"] #wl-logo svg { transform: scale(.68); }
+.welcome-step .wl-small { font-size: 13.5px; color: var(--mute); margin-top: -4px; }
+.wl-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; font: 700 10px "Inter Tight", system-ui, sans-serif; }
+.wl-chart text { fill: var(--mute); text-anchor: middle; }
+.wl-chart line { stroke: var(--mute); stroke-width: 1.5; }
+.wl-axis { stroke: var(--soft) !important; stroke-width: 2 !important; }
+.wl-off { stroke-dasharray: 3 3; }
+.wl-chart .wl-off-t { text-anchor: end; }
+.wl-dot { fill: #fff; stroke: #000; stroke-width: 1.5; transform-box: fill-box; transform-origin: center; transform: scale(0); }
+.wl-band { fill: rgba(255,212,0,.22); stroke: #ffd400; stroke-width: 1.5; transform-box: fill-box; transform-origin: left; transform: scaleX(0); }
+.wl-chart .wl-band-t { fill: #ffd400; opacity: 0; }
+#welcome[data-stage="social"] .wl-dot { animation: wl-drop .4s cubic-bezier(.3,1.6,.5,1) calc(.5s + var(--i) * .07s) forwards; }
+#welcome[data-stage="social"] .wl-band { animation: wl-grow .6s cubic-bezier(.3,1,.4,1) 1.9s forwards; }
+#welcome[data-stage="social"] .wl-band-t { animation: wl-show .4s ease 2.3s forwards; }
+@keyframes wl-drop { from { transform: translateY(-26px) scale(1); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes wl-grow { to { transform: none; } }
+@keyframes wl-show { to { opacity: 1; } }
 @keyframes wl-draw { to { stroke-dashoffset: 0; } }
 @keyframes wl-pop { to { transform: scale(1); } }
 @keyframes wl-redo { 0% { stroke-dashoffset: 0; } 45% { stroke-dashoffset: 1; } 100% { stroke-dashoffset: 0; } }
@@ -134,6 +153,7 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 @keyframes wl-up { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) {
   #wl-logo path, #wl-logo circle, .welcome-step > *, #welcome[data-stage] #wl-logo path, #welcome[data-stage] #wl-logo circle:not(.wl-ping) { animation: none !important; stroke-dashoffset: 0; transform: none; }
+  .wl-dot, .wl-band { animation: none !important; transform: none; } .wl-chart .wl-band-t { animation: none !important; opacity: 1; }
   .wl-ping, #wl-logo .wl-arrows { display: none; } #wl-logo svg { transition: none; animation: none !important; }
 }
 .cta { width: 100%; height: 54px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font-weight: 900; font-size: 17px; }

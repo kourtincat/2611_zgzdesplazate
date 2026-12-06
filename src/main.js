@@ -50,7 +50,25 @@ const ready = new Promise((ok) => (markReady = ok));
 }
 const wlStage = (k) => { $("welcome").dataset.stage = k; };
 const wlOut = () => new Promise((ok) => { wlStage("out"); setTimeout(ok, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 750); });
-$("start-btn").onclick = () => { $("welcome").querySelector('[data-step="1"]').hidden = true; $("welcome").querySelector('[data-step="2"]').hidden = false; wlStage("2"); };
+// Infografía del paso social: muestras de «he cogido el bus» del de las 6:35 cayendo en una línea de tiempo
+// (6:30–6:45) hasta formar su franja real, frente a la hora fija del horario oficial.
+{
+  const X = (m) => 20 + (m - 30) * 16, BASE = 62, seen = {};
+  const samples = [37.2, 36.1, 38.4, 35.6, 37.8, 39.1, 36.7, 38.0, 37.4, 35.2, 38.9, 36.4, 39.6, 37.0, 38.6, 41.3, 34.4, 37.6];
+  // Cada muestra cae en su minuto y se apila (histograma): la columna alta es cuando pasa de verdad.
+  const dots = samples.map((m, i) => { const b = Math.floor(m); seen[b] = (seen[b] || 0) + 1; return `<circle class="wl-dot" style="--i:${i}" cx="${X(b + 0.5)}" cy="${BASE - 5 - (seen[b] - 1) * 8.5}" r="3.6"/>`; }).join("");
+  const ticks = [30, 35, 40, 45].map((m) => `<line x1="${X(m)}" x2="${X(m)}" y1="${BASE + 2}" y2="${BASE + 7}"/><text x="${X(m)}" y="${BASE + 19}">6:${m}</text>`).join("");
+  $("wl-chart").innerHTML = `<svg viewBox="0 0 280 100" width="280" height="100">
+    <rect class="wl-band" x="${X(35)}" y="8" width="${X(40) - X(35)}" height="${BASE - 4}" rx="4"/>
+    <text class="wl-band-t" x="${(X(35) + X(40)) / 2}" y="5">pasa entre 6:35 y 6:40</text>
+    <line class="wl-off" x1="${X(32)}" x2="${X(32)}" y1="14" y2="${BASE}"/><text class="wl-off-t" x="${X(32) - 4}" y="22">horario</text>
+    <line class="wl-axis" x1="${X(30)}" x2="${X(45)}" y1="${BASE}" y2="${BASE}"/>${ticks}${dots}</svg>`;
+}
+const wlStep = (k) => { for (const el of $("welcome").querySelectorAll(".welcome-step")) el.hidden = el.dataset.step !== k; wlStage(k); };
+$("start-btn").onclick = () => wlStep("social");
+const socialChoice = (on) => { app.social = on; pref.set("pw-social", on ? "1" : "0"); paintSocial(); wlStep("2"); };
+$("social-yes").onclick = () => socialChoice(true);
+$("social-no").onclick = () => socialChoice(false);
 $("gps-yes").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "1"); await Promise.all([ready, wlOut()]); home(); const fix = await locate(); if (fix) fly({ center: fix.p, zoom: 15 }); };
 $("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-gps", "0"); await Promise.all([ready, wlOut()]); home(); };
 
