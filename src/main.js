@@ -115,11 +115,27 @@ $("recenter-btn").onclick = () => {
 };
 $("gps-btn").onclick = async () => { const fix = await locate(); if (fix) { fly({ center: fix.p, zoom: 16 }); setPick(fix.p, "Mi ubicación"); } };
 
-map.on("click", (e) => {
+// Toque tolerante: con el dedo no se acierta al píxel, así que se busca en un recuadro alrededor (más grande en
+// pantallas táctiles) y se queda la marca más cercana al punto tocado; a igual distancia, postes/paradas primero.
+const coarse = matchMedia("(pointer: coarse)").matches;
+function featureAt(e) {
   const layers = ["stops", "postes", ...["places", "bizi"].filter((id) => map.getLayoutProperty(id, "visibility") === "visible")];
-  const f = map.queryRenderedFeatures(e.point, { layers })[0];
+  const r = coarse || e.originalEvent?.pointerType === "touch" ? 24 : 8, { x, y } = e.point;
+  let best = null, bestD = Infinity;
+  for (const f of map.queryRenderedFeatures([[x - r, y - r], [x + r, y + r]], { layers })) {
+    if (f.geometry.type !== "Point") continue;
+    const q = map.project(f.geometry.coordinates);
+    const d = Math.hypot(q.x - x, q.y - y) - (f.layer.id === "postes" || f.layer.id === "stops" ? 4 : 0);
+    if (d < bestD) { bestD = d; best = f; }
+  }
+  return best;
+}
+map.on("click", (e) => {
+  const f = featureAt(e);
   if (f && app.view?.onFeature?.(f)) return;
   if (f?.layer.id === "bizi" && onBiziClick(f)) return;
+  // Poste tocado en una pantalla que no lo gestiona (p. ej. el inicio con tus favoritos): abrir su ficha.
+  if (f?.layer.id === "postes" && app.view?.name !== "poste") { go("poste", { id: f.properties.id }); return; }
   const p = [e.lngLat.lng, e.lngLat.lat];
   if (app.view?.onMapClick?.(p)) return;
   setPick(p, "Punto elegido"); // aparece "Empezar aquí"
