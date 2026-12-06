@@ -114,10 +114,12 @@ export default {
     let postes = [];
     if (digits) postes = Object.keys(net.byCode).filter((c) => c.startsWith(q)).sort((a, b) => a.length - b.length || a - b).slice(0, 6).map((c) => net.byCode[c]);
     else if (n.length >= 3) { const qw = words(q); if (qw.length) postes = Object.keys(net.byStop).filter((id) => matches(net.stops[id].name, qw)).slice(0, 8); }
-    // Lugares conocidos y barrios de la app: salen al instante, sin esperar al buscador de calles.
-    const qw = words(q), places = n.length >= 3 && !digits
-      ? [...PLACES.map((x) => ({ title: x.name, sub: "Lugar", p: x.p })), ...DISTRICTS.map((x) => ({ title: x.name, sub: "Barrio", p: x.p }))]
-        .filter((x) => matches(x.title, qw)).slice(0, 4)
+    // Lugares conocidos y barrios de la app: salen al instante, sin esperar al buscador de calles, y también si se
+    // escriben con o sin espacios («gran casa» → Grancasa).
+    const qw = words(q), flat = (x) => norm(x).replace(/[^a-z0-9ñ]/g, ""), fq = flat(q);
+    const places = n.length >= 3 && !digits
+      ? [...PLACES.map((x) => ({ title: x.name, sub: "Lugar", icon: x.icon, p: x.p })), ...DISTRICTS.map((x) => ({ title: x.name, sub: "Barrio", icon: "◎", p: x.p }))]
+        .filter((x) => matches(x.title, qw) || flat(x.title).includes(fq)).slice(0, 6)
       : [];
     return { lineExact, lineOther, postes, places };
   },
@@ -143,17 +145,22 @@ export default {
     const posteBtn = (id) => `<button class="res-item" data-open="${add({ t: "poste", id })}"><b>${esc(net.stops[id].name)}</b>
       <span class="meta">${posteLabel(net, id)}${me ? ` · ${fmtDist(haversine(me, net.stops[id].p))}` : ""} · ${net.byStop[id].map((x) => badge(x.route, "xs")).join("")}</span></button>`;
     const exactPoste = postes.filter((id) => String(net.stops[id].code) === q), restPostes = postes.filter((id) => !exactPoste.includes(id));
-    // Calles y lugares: primero los de la app y luego los de OpenStreetMap que no repitan nombre.
+    // Lugares de la app (con su icono, en su propia sección) y luego calles y sitios de OpenStreetMap que no repitan nombre.
     const seen = new Set(places.map((x) => norm(x.title)));
     this.spots = [...places, ...(this.streets || []).filter((x) => !seen.has(norm(x.title)))];
-    const streets = this.spots.map((s, i) => `<button class="res-item" data-street="${i}"><b>${esc(s.title)}</b><span class="meta">${esc(s.sub || "")}</span></button>`).join("");
+    const spotBtn = (x, i) => `<button class="res-item${x.icon ? " res-place" : ""}" data-street="${i}">${x.icon ? `<span class="pl-ic" aria-hidden="true">${esc(x.icon)}</span>` : ""}<span class="rr-main"><b>${esc(x.title)}</b><span class="meta">${esc(x.sub || "")}</span></span></button>`;
+    const placesHtml = places.map((x, i) => spotBtn(x, i)).join("");
+    const streets = this.spots.slice(places.length).map((x, i) => spotBtn(x, i + places.length)).join("");
 
     const html = [
       sec(me ? `Más cerca de ti · línea ${esc(lineExact.map((r) => r.short).join(", "))}` : "Más cerca de ti", nearHtml),
       sec("Poste", exactPoste.map(posteBtn).join("")),
-      sec("Líneas", [...lineExact, ...lineOther].map(lineBtn).join("")),
+      // Si lo escrito es una línea («35», «N2»), primero la línea; si es un nombre («delicias»), primero el lugar.
+      ...(lineExact.length
+        ? [sec("Líneas", [...lineExact, ...lineOther].map(lineBtn).join("")), sec("Lugares", placesHtml)]
+        : [sec("Lugares", placesHtml), sec("Líneas", lineOther.map(lineBtn).join(""))]),
       sec(exactPoste.length ? "Otros postes" : "Postes", restPostes.map(posteBtn).join("")),
-      sec("Calles y lugares", streets),
+      sec(places.length ? "Calles y otros sitios" : "Calles y lugares", streets),
     ].join("");
     $("home-res").innerHTML = html || (this.geoT && q.length >= 3 && !/^\d+$/.test(q) && !this.streets ? `<p class="meta">Buscando…</p>`
       : `<p class="meta">Sin resultados para «${esc(q)}». Prueba con el número del poste (está en la marquesina), una línea, una calle o un lugar.</p>`);

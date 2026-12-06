@@ -948,3 +948,6 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .spot-acts .qchip { flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 64px; padding: 8px 12px; text-align: left; flex-wrap: wrap; font-size: 15px; font-weight: 900; }
 .spot-acts .qchip small { flex-basis: 100%; padding-left: 46px; margin-top: -10px; }
 @media (max-width: 420px) { .quick.spot-acts { grid-template-columns: 1fr; } }
+.res-item.res-place { flex-direction: row; align-items: center; gap: 12px; }
+.res-place .pl-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 18px; border: 2px solid var(--frame); border-radius: 6px; }
+.res-place .rr-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
