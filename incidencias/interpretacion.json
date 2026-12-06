@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
-  "updated": "2026-12-06T00:15:06.742Z",
+  "updated": "2026-12-06T00:21:51.429Z",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -11529,17 +11529,17 @@
           "from": "2026-12-09",
           "summary": "Obras del Coso: desde el miércoles 9 de diciembre la 39, hacia Pinares de Venecia, deja de pasar por Don Jaime, Plaza Ariño y el Coso.",
           "dirs": {
-            "Pinares De Venecia": "Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl y Plaza San Miguel hasta Miguel Servet."
+            "Pinares de Venecia": "Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl y Plaza San Miguel hasta Miguel Servet."
           },
           "suppressed": {
-            "Pinares De Venecia": [
+            "Pinares de Venecia": [
               "17104",
               "17103",
               "17006"
             ]
           },
           "provisional": {
-            "Pinares De Venecia": [
+            "Pinares de Venecia": [
               {
                 "name": "Echegaray y Caballero 112",
                 "stop": "17325"
@@ -11547,7 +11547,7 @@
             ]
           },
           "detour": {
-            "Pinares De Venecia": {
+            "Pinares de Venecia": {
               "from": "16636",
               "to": "17416",
               "via": [
@@ -12185,17 +12185,17 @@
           "from": "2026-12-09",
           "summary": "Obras del Coso: la 40, hacia Plaza Aragón, deja de pasar por Plaza San Miguel, Plaza España y Plaza Aragón / Capitanía.",
           "dirs": {
-            "Plaza Aragon": "Desde Miguel Servet va por Paseo La Mina y Constitución hasta Plaza Paraíso."
+            "Plaza Aragón": "Desde Miguel Servet va por Paseo La Mina y Constitución hasta Plaza Paraíso."
           },
           "suppressed": {
-            "Plaza Aragon": [
+            "Plaza Aragón": [
               "17415",
               "17391",
               "17381"
             ]
           },
           "provisional": {
-            "Plaza Aragon": [
+            "Plaza Aragón": [
               {
                 "name": "Paseo La Mina 15",
                 "stop": "17893"
@@ -12211,7 +12211,7 @@
             ]
           },
           "detour": {
-            "Plaza Aragon": {
+            "Plaza Aragón": {
               "from": "17255",
               "to": null,
               "via": [
@@ -14724,16 +14724,16 @@
           "from": "2026-12-10",
           "summary": "Obras del Coso: desde el jueves 10 de diciembre la N2, al volver a Plaza Aragón, deja de pasar por Don Jaime y Plaza España.",
           "dirs": {
-            "Pza. Aragón - La Almozara - Actur Rey F. - P. Goya - Arrabal": "De vuelta al centro: Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl, Plaza San Miguel, Paseo La Mina y Constitución hasta Plaza Paraíso. Avanza no indica paradas provisionales en este tramo."
+            "Plaza Aragón": "De vuelta al centro: Desde el Puente de Piedra va por Echegaray y Caballero, San Vicente de Paúl, Plaza San Miguel, Paseo La Mina y Constitución hasta Plaza Paraíso. Avanza no indica paradas provisionales en este tramo."
           },
           "suppressed": {
-            "Pza. Aragón - La Almozara - Actur Rey F. - P. Goya - Arrabal": [
+            "Plaza Aragón": [
               "17104",
               "17391"
             ]
           },
           "detour": {
-            "Pza. Aragón - La Almozara - Actur Rey F. - P. Goya - Arrabal": {
+            "Plaza Aragón": {
               "from": "17469",
               "to": "17381",
               "via": [

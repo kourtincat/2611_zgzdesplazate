@@ -126,6 +126,21 @@ for (const t of Object.values(trips)) {
   (groups[`${t.route_id}|${t.direction_id}`] ??= []).push(t);
 }
 
+// Rótulos de sentido tal como los publica Avanza, con tildes y mayúsculas corregidas («Plaza Aragon» → «Plaza Aragón»,
+// «Puerta Del Carmen» → «Puerta del Carmen»). Casi siempre cambia sólo la forma, así que los enlaces
+// (/linea/40/hacia-plaza-aragon) siguen siendo los mismos; los tres rótulos que se completan cambian de enlace, y un
+// enlace antiguo abre el primer sentido de la línea.
+const HEADSIGN_FIX = { "Siglo Xxi": "Siglo XXI", Aljaferia: "Aljafería", "Plaza Aragon": "Plaza Aragón", "San Jose": "San José",
+  "Estacion Delicias": "Estación Delicias", "Tranvia-Arcosur": "Tranvía-Arcosur", "Actur - Rey Fernando": "Actur-Rey Fernando",
+  "P.Pamplona - Delicias - Valdefierro - Miralbueno": "P. Pamplona - Delicias - Valdefierro - Miralbueno",
+  Complejo: "Complejo Funerario", "Plaza Canteras": "Plaza de las Canteras", "Fuente Junquera": "Fuente de la Junquera" };
+const cleanHeadsign = (h) => {
+  const t = String(h).trim().replace(/\s+/g, " ");
+  return HEADSIGN_FIX[t] || t.replace(/ (De|Del)(?= )/g, (m) => m.toLowerCase()).replace(/ de (La|Las|Los|El)(?= )/g, (m) => m.toLowerCase());
+};
+// Líneas cuyos dos sentidos llevan el mismo rótulo en el GTFS: se nombran por su destino.
+const SAME_HEADSIGN = { N2: ["Parque Goya", "Plaza Aragón"] };
+
 const usedStops = new Set();
 const outRoutes = {};
 for (const [key, list] of Object.entries(groups)) {
@@ -168,7 +183,7 @@ for (const [key, list] of Object.entries(groups)) {
     starts[type] = [...new Set(arr)].sort((a, b) => a - b);
   }
 
-  const headsign = canonTrips[0].trip_headsign || stops[seq[seq.length - 1]].stop_name;
+  const headsign = cleanHeadsign(canonTrips[0].trip_headsign || stops[seq[seq.length - 1]].stop_name);
   // Simplificamos el trazado conservando la escala de "along" con el factor del trazado completo.
   const simp = simplify(coords, 4).map(([x, y]) => [r5(x), r5(y)]);
   seq.forEach((id) => usedStops.add(id));
@@ -192,6 +207,13 @@ const family = (r) => (r.tram ? 0 : /^\d+$/.test(r.short) ? 1 : /^Ci\d/i.test(r.
 const order = (r) => [family(r), parseInt(r.short.replace(/\D/g, "")) || 999, r.short];
 const routeList = Object.values(outRoutes)
   .map((r) => ({ ...r, dirs: r.dirs.sort((a, b) => a.dir - b.dir) }))
+  .map((r) => {
+    if (new Set(r.dirs.map((d) => d.headsign)).size === r.dirs.length) return r;
+    const names = SAME_HEADSIGN[r.short];
+    if (!names) console.warn(`AVISO: la ${r.short} tiene sentidos con el mismo rótulo; añádela a SAME_HEADSIGN`);
+    r.dirs.forEach((d, i) => (d.headsign = names?.[i] || cleanHeadsign(stops[d.stops.at(-1)].stop_name.split(" / ")[0])));
+    return r;
+  })
   .sort((a, b) => { const x = order(a), y = order(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1; return 0; });
 
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
