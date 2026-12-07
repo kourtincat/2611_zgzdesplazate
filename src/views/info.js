@@ -78,7 +78,7 @@ export default {
             <li><a href="mailto:desplazate@kourtin.com">desplazate@kourtin.com</a><br>Dudas, errores o propuestas.</li>
           </ul></div>
         <p class="operated">Operated by <a class="kourtin" href="https://kourtin.com" target="_blank" rel="noopener">kourtin<span>.</span></a>
-          <span class="op-links"><a href="${REPO}" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">LinkedIn</a></span></p></details>
+          <span class="op-links"><a href="${REPO}" target="_blank" rel="noopener">GitHub</a> · <a href="https://www.linkedin.com/in/kourtin/" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://www.instagram.com/zgz.desplazate/" target="_blank" rel="noopener">Instagram</a></span></p></details>
     </div>`;
     $("sheet-body").onclick = (e) => this.onClick(e);
     for (const d of document.querySelectorAll(".info details")) d.addEventListener("toggle", () => { if (d.open) { app.params.section = d.dataset.k; history.replaceState(history.state, "", `/info/${d.dataset.k}`); } });
