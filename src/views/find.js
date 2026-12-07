@@ -5,7 +5,7 @@ import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../networ
 import { setPostes, setLine, setData, animateArrows } from "../map.js";
 import { lineList } from "./explore.js";
 import { biziNear, biziClass } from "../bizi.js";
-import { scheduledPasses, fmtClock } from "../prediction.js";
+import { scheduledPasses, fmtClock, firstPass, fmtWhen } from "../prediction.js";
 
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -24,7 +24,12 @@ export function lineTimes(net, stopId, rows) {
     }
     else {
       const next = scheduledPasses(d, type, idx, now, 2 * 3600).slice(0, 2);
-      t = next.length ? `<span class="sched">hor. ${next.map(fmtClock).join(" · ")}</span>` : `<span class="sched">sin servicio</span>`;
+      if (next.length) t = `<span class="sched">hor. ${next.map(fmtClock).join(" · ")}</span>`;
+      else {
+        // Sin pasos en las próximas 2 h: se dice cuándo vuelve, si el horario lo sabe.
+        const first = firstPass(d, idx);
+        t = `<span class="sched">sin servicio</span>${first != null ? ` <small class="adj">desde ${fmtWhen(first)}</small>` : ""}`;
+      }
     }
     return { route, dirIdx, idx, html: `<div class="lt-row" data-route="${route.id}" data-dir="${dirIdx}" data-idx="${idx}">${badge(route)}<span class="lt-dest">→ ${esc(d.headsign)}</span><span class="lt-time">${t}</span></div>` };
   });

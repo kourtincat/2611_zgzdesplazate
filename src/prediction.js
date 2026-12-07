@@ -120,6 +120,31 @@ export function scheduledPasses(dir, type, j, from, span) {
   return out.sort((a, b) => a - b);
 }
 
+// Primer paso por la parada j a partir de ahora, mirando hasta una semana adelante (líneas nocturnas o de
+// fin de semana). Devuelve segundos desde las 00:00 de hoy (pueden pasar de 86400) o null si no hay ninguno.
+export function firstPass(dir, j, now = new Date()) {
+  const from = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+  let best = null;
+  for (let k = 0; k <= 7; k++) {
+    const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
+    const type = ({ 0: "D", 6: "S" })[day.getDay()] || "L";
+    for (const s of dir.starts[type] || []) {
+      const t = k * 86400 + s + dir.offsets[j];
+      if (t > from && (best == null || t < best)) best = t;
+    }
+    if (best != null && best < (k + 1) * 86400) break;
+  }
+  return best;
+}
+// «21:30», «mañana 06:12» o «sáb 00:45».
+export function fmtWhen(sec, now = new Date()) {
+  const k = Math.floor(sec / 86400);
+  if (!k) return fmtClock(sec);
+  if (k === 1) return `mañana ${fmtClock(sec)}`;
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k);
+  return `${d.toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "")} ${fmtClock(sec)}`;
+}
+
 export function fmtEta(sec) {
   if (sec == null) return "—";
   if (sec < 45) return "llegando";
