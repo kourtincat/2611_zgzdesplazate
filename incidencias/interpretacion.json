@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
-  "updated": "2026-12-06T00:21:51.429Z",
+  "updated": "2026-12-10T07:11:38+01:00",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -19231,6 +19231,129 @@
               ],
               "profile": "line"
             }
+          }
+        }
+      }
+    },
+    "https://zaragoza.avanzagrupo.com/xii-carrera-empresas-esic-lineas-desviadas-de-autobus-urbano/": {
+      "until": "2026-12-13",
+      "lines": {
+        "21": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por el centro, sin pasar por Pº Sagasta/Cesáreo Alierta.",
+          "dirs": {
+            "Miralbueno": "Desde Av. Cataluña por Balcón de San Lázaro, Pte. Piedra, D. Jaime e Independencia hasta Pº Pamplona.",
+            "Barrio Jesús": "Desde Av. Madrid por Mª Agustín, Pl. Europa y Pº Echegaray hasta Pte. Hierro."
+          }
+        },
+        "22": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres, Tenor Fleta y Pº Sagasta.",
+          "dirs": {
+            "Bombarda": "Desde Jorge Cocci por Camino Las Torres, Tenor Fleta, Pº Sagasta y Pl. Paraíso hasta Pº Pamplona.",
+            "Las Fuentes": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón y Camino Las Torres hasta Jorge Cocci."
+          }
+        },
+        "25": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres, Tenor Fleta y Pº Sagasta.",
+          "dirs": {
+            "La Cartuja": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón, Camino Las Torres, Miguel Servet y Puebla de Hijar hasta Ctra. Castellón.",
+            "Puerta del Carmen": "Desde Cesáreo Alierta por Camino Las Torres, Tenor Fleta, Pº Sagasta y Pl. Paraíso hasta Pº Pamplona."
+          }
+        },
+        "29": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres y Puente de la Unión.",
+          "dirs": {
+            "Camino Las Torres": "Desde Valle de Broto por Marqués de la Cadena y Puente de la Unión hasta Camino Las Torres.",
+            "San Gregorio": "Desde Camino Las Torres, cambio de sentido en la rotonda de Cesáreo Alierta, y vuelta por Puente de la Unión, Marqués de la Cadena y Valle de Broto hasta Salvador Allende."
+          }
+        },
+        "30": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres, Tenor Fleta y Pº Sagasta; llega hasta Pº Sagasta 14."
+        },
+        "32": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres y Av. Cataluña hacia Santa Isabel.",
+          "dirs": {
+            "Santa Isabel": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón, Camino Las Torres, Pte. La Unión y Marqués de la Cadena hasta Av. Cataluña."
+          }
+        },
+        "35": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres y Av. Cataluña hacia Parque Goya.",
+          "dirs": {
+            "Parque Goya": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón, Camino Las Torres, Pte. La Unión, Marqués de la Cadena y Av. Cataluña hasta Balcón de San Lázaro."
+          }
+        },
+        "38": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres, Tenor Fleta y Pº Sagasta.",
+          "dirs": {
+            "Valdefierro": "Desde Miguel Servet por Camino Las Torres, rotonda Jorge Cocci, Tenor Fleta, Pº Sagasta y Pl. Paraíso hasta Pº Pamplona.",
+            "Bajo Aragón": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón y Camino Las Torres hasta Miguel Servet."
+          }
+        },
+        "39": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Tenor Fleta, Camino Las Torres y Puente de la Unión.",
+          "dirs": {
+            "Vadorrey": "Desde San José por Tenor Fleta, Camino Las Torres, Pte. de la Unión y Marqués de la Cadena hasta Pl. Mozart.",
+            "Pinares de Venecia": "Desde Pl. Mozart por Marqués de la Cadena, Pte. de la Unión, Camino Las Torres y Tenor Fleta hasta San José."
+          }
+        },
+        "40": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): llega sólo hasta Pº Sagasta 14 (giro en Pl. Paraíso).",
+          "dirs": {
+            "Plaza Aragón": "Desde San José por Tenor Fleta y Pº Sagasta, giro en Pl. Paraíso, hasta Pº Sagasta 14.",
+            "San José": "Sale de Pº Sagasta 14 por Pº Sagasta y Tenor Fleta hasta San José."
+          }
+        },
+        "44": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): terminal provisional en la Glorieta de la Selección Española de Fútbol (parada L.25).",
+          "dirs": {
+            "Estación Miraflores": "Desde Cabaldós gira a la izquierda a Cesáreo Alierta y hace terminal en la Glorieta de la Selección Española de Fútbol.",
+            "Actur-Rey Fernando": "Sale desde Cesáreo Alierta hacia Principado de Morea."
+          }
+        },
+        "51": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres, Tenor Fleta y Pº Sagasta.",
+          "dirs": {
+            "Pabellón Príncipe Felipe": "Desde Pl. Paraíso por Pº Sagasta, Tenor Fleta, Colón, Camino Las Torres, Miguel Servet, Puebla de Hijar y Cesáreo Alierta hasta su terminal.",
+            "Estación Delicias": "Desde Cesáreo Alierta por Camino Las Torres, Tenor Fleta, Pº Sagasta y Pl. Paraíso hasta Pº Pamplona."
+          }
+        },
+        "Ci3": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío en la zona de Cesáreo Alierta y Camino Las Torres.",
+          "dirs": {
+            "Las Fuentes": "Desde Pº Echegaray por Pte. Hierro, Av. Puente del Pilar, Av. Cataluña, Marqués de la Cadena y Pte. La Unión hasta Pº Echegaray (salida de L.44). Tramo inicial: desde San José por Cesáreo Alierta (carril de servicio) hasta Camino Las Torres."
+          }
+        },
+        "Ci4": {
+          "from": "2026-12-13",
+          "until": "2026-12-13",
+          "summary": "Domingo 13, de 9:10 a 11:15 aprox. (carrera ESIC): desvío por Camino Las Torres y Jorge Cocci hasta Compromiso de Caspe.",
+          "dirs": {
+            "Paseo de la Ribera": "Desde Camino Las Torres por Jorge Cocci hasta Compromiso de Caspe."
           }
         }
       }
