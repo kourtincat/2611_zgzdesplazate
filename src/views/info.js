@@ -33,7 +33,7 @@ export default {
         <p><b>Analítica pública y anónima.</b> La app sólo cuenta totales por día (visitas, postes y líneas consultados, subidas y bajadas más comunes),
         sin cookies ni identificadores. Esos totales, junto con la puntualidad real de Avanza que mide el servidor, se publican cada noche como
         <a href="https://kourtincat.github.io/2611_zgzdesplazate-data/" target="_blank" rel="noopener">datos abiertos</a>, para que cualquiera los pueda consultar.</p>
-        <p class="meta">Para frenar abusos, el servidor limita las peticiones seguidas desde un mismo origen: lo hace en memoria, sin guardar ni registrar ninguna IP.</p>
+        <p class="meta">Para frenar abusos, el servidor limita las peticiones seguidas desde un mismo origen: lo hace en memoria. Sólo si una petición falla, la IP queda en el registro técnico del servidor, que se borra a las 48 h.</p>
         <p class="meta">Servicios externos que ve tu navegador: el mapa base (OpenFreeMap). Los tiempos de Avanza, el buscador de calles y Bizi se piden desde nuestro servidor, no desde tu móvil.</p>
         <button class="ghost-btn" data-act="wipe">Borrar mis datos de este dispositivo</button></details>
 

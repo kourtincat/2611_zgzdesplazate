@@ -176,6 +176,7 @@ body:not([data-view="welcome"]) #welcome { display: none; }
   .wl-points { gap: 9px; } .wl-points li { font-size: 14px; } .wl-points li > .ic-tile { width: 36px; height: 36px; }
 }
 .welcome-step .wl-small { font-size: 13.5px; color: var(--mute); margin-top: -4px; }
+.wl-small a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .wl-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; font: 700 10px "Inter Tight", system-ui, sans-serif; }
 .wl-chart text { fill: var(--mute); text-anchor: middle; }
 .wl-chart line { stroke: var(--mute); stroke-width: 1.5; }

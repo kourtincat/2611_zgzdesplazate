@@ -72,6 +72,8 @@ $("colabora-next").onclick = () => wlStep("2");
 for (const el of $("welcome").querySelectorAll("[data-ic]")) el.innerHTML = ic(el.dataset.ic, el.classList.contains("ic-tile") ? 22 : 16);
 // Atajo al buzón: termina la bienvenida (sin preguntar la ubicación) y abre Información › Sugerencias.
 $("colabora-buzon").onclick = async () => { pref.set("pw-welcomed", "1"); await Promise.all([ready, wlOut()]); go("info", { section: "sugerencias" }); };
+// Enlace a la política de privacidad: termina la bienvenida (sin activar nada) y abre Información › Privacidad.
+$("wl-privacy").onclick = async (e) => { e.preventDefault(); pref.set("pw-welcomed", "1"); await Promise.all([ready, wlOut()]); go("info", { section: "privacidad" }); };
 $("social-yes").onclick = () => socialChoice(true);
 $("social-no").onclick = () => socialChoice(false);
 // «Cómo funciona» (menú del mapa): vuelve a lanzar la bienvenida desde el principio, con sus animaciones.
