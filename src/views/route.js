@@ -6,7 +6,7 @@ import { plan } from "../planner.js";
 import { nearestStop, dirLabel, dayType, secOfDay, connections, stopDone, feedLabel } from "../network.js";
 import { setLine, setAlt, setStops, setTrip, setBuses, animateArrows, showPopup, setMarker, setData, fc, line } from "../map.js";
 import { liveEstimate, busesFromScan, scheduledBuses, scheduledPasses, alongFromT, stopIndexFromT, stopIndexFromAlong, tFromAlong, fmtEta, fmtClock, CALIB_BACK } from "../prediction.js";
-import { renderStops, renderTimeline, renderPunct } from "../diagram.js";
+import { renderStops, renderPunct } from "../diagram.js";
 import { fetchLive, fetchObserved, fetchHabits, passesAt, tentative, mergeHabits, liveSignals } from "../crowd.js";
 import { trip, startGps, checkIn, board, endRide, cancelCheckin } from "../trip.js";
 import { haversine } from "../geo.js";
@@ -85,11 +85,8 @@ export default {
         <div id="stops"></div>
       </div>
       <div class="block stop-part stats-part">
-        <div class="block-title">Próxima hora en tu parada</div>
+        <div class="block-title">¿Acierta Avanza en tu parada?</div>
         <div id="stats-verdict" class="stats-verdict"></div>
-        <div id="timeline"></div>
-        <p id="habit-note" class="meta"></p>
-        <div class="block-title">¿Acierta Avanza aquí?</div>
         <div id="punct-chart"></div>
         <p id="punct-note" class="meta"></p>
       </div>
@@ -463,14 +460,6 @@ export default {
     }
 
     this.renderStats(nowSec, type, pollNext && !nextFromScan ? pollNext.raw : null);
-    renderTimeline($("timeline"), r, nowSec, 3600, {
-      seen: this.seen_ || [],
-      live: live.filter((b) => b.T <= d.offsets[u]).map((b) => nowSec + etaU(b)),
-      sched: scheduledPasses(d, type, u, nowSec, 3600),
-      habit,
-      users: app.social ? [...signals.map((s) => secOfDay(new Date(s.at))), ...users.filter((b) => b.T <= d.offsets[u]).map((b) => nowSec + etaU(b))] : null,
-    });
-    $("habit-note").textContent = habit.length ? `Horas habituales (vistas varios días): ${habit.slice(0, 8).map((h) => fmtClock(h.sec)).join(" · ")}${habit.length > 8 ? "…" : ""}. Puntos: cada vez que lo vimos pasar otros días.` : "Puntos de «otros días»: cada vez que lo vimos pasar por aquí otros días del mismo tipo.";
     // Ya en el bus, «próxima hora en tu parada» no aporta nada (nada viene hacia ella): se oculta.
     document.querySelector(".stats-part").style.display = onBoard ? "none" : "";
     setFoot(feedLabel(net, r), `${this.poll_?.U?.ok ? `poste actualizado hace ${Math.round((now - this.poll_.at) / 1000)} s` : r.live ? "sin datos de Avanza" : "Tranvía: sólo horario"}`);
