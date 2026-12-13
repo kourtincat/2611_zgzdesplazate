@@ -131,7 +131,7 @@ export default {
     const st = app.net.stops[s.id];
     return `<div class="poste-card" data-id="${s.id}">
       <div class="pc-head"><span class="pc-title"><strong>${esc(st.name)}</strong><span class="meta">${posteLabel(app.net, s.id)} · ${Math.round(s.d)} m</span></span>
-        <button class="go-dest" data-go="${s.id}">¿A dónde vas? →</button></div>
+        <button class="go-dest" aria-label="Ver detalles del poste">Detalles ›</button></div>
       ${lineTimes(app.net, s.id, rows).filter((x) => !s.only || (x.route === s.only.route && x.dirIdx === s.only.dirIdx)).map((x) => x.html).join("")}</div>`;
   },
   async loadTimes(near) {
@@ -144,8 +144,7 @@ export default {
     }));
   },
   onListClick(e) {
-    const g = e.target.closest("[data-go]");
-    if (g) { const st = app.net.stops[g.dataset.go]; return go("plan", { origin: { p: st.p, label: `${posteLabel(app.net, g.dataset.go)} · ${st.name}` } }); }
+    // «Detalles» y la cabecera de la tarjeta abren el poste (allí está «¿A dónde vas?» para salir desde él).
     const row = e.target.closest(".lt-row");
     if (row) return go("route", { routeId: row.dataset.route, dirIdx: +row.dataset.dir, board: +row.dataset.idx });
     const card = e.target.closest(".poste-card");
