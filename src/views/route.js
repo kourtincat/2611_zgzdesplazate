@@ -273,10 +273,16 @@ export default {
     this.load(false);
     if (fromExplore) { $("sheet-body").scrollTo({ top: 0, behavior: "smooth" }); if (innerWidth < 900) snap("half"); this.center(); }
   },
+  // ¿Vas ya en este bus desde la parada elegida? («He subido» aquí, o viaje verificado con GPS en esta línea y sentido.)
+  rideHere() { const d = this.dir(); return !!trip.ride && trip.ride.route === this.route.id && trip.ride.dir === d.dir; },
+  onBoardHere() {
+    const lb = lastBoarded(), d = this.dir();
+    return this.board != null && (this.rideHere() || (!!lb && lb.routeId === this.route.id && lb.dir === d.dir && lb.stopId === d.stops[this.board]));
+  },
   setDest(i) {
     this.dest = i; this.open = null;
     setBoardedDest(i != null ? this.dir().stops[i] : null);
-    if (trip.ride) trip.ride.dest = i;
+    if (this.rideHere()) trip.ride.dest = i;
     app.params.dest = i;
     syncUrl();
     this.redraw();
@@ -378,7 +384,7 @@ export default {
       return e.length ? `${Math.max(0, Math.round(Math.min(...e) / 60))}'` : "";
     });
     renderStops($("stops"), net, r, d, {
-      board: u, dest: this.dest, etas, open: this.open, locked: !!trip.ride, off: d.stops.map((_, j) => stopDone(d, type, j, nowSec)), cut: this.cutStops(),
+      board: u, dest: this.dest, etas, open: this.open, locked: !!trip.ride || onBoard, off: d.stops.map((_, j) => stopDone(d, type, j, nowSec)), cut: this.cutStops(),
       conns: d.stops.map((id) => connChips(id, r.id)),
       buses: [...all, ...me].map((b) => ({ idx: b.T != null ? stopIndexFromT(d, b.T) : stopIndexFromAlong(d, b.along), kind: b.kind, label: b.kind === "me" ? "TÚ" : "" })),
     });
@@ -477,7 +483,9 @@ export default {
     }
     const row = e.target.closest(".row"); if (!row) return;
     const i = +row.dataset.i;
-    if (trip.ride) { if (i > trip.ride.board) this.setDest(i); }
+    // En el bus: tocar una parada por delante la marca como bajada (otra vez, la quita). Subir en otra no tiene sentido.
+    if (this.onBoardHere()) { if (i > this.board) this.setDest(i === this.dest ? null : i); }
+    else if (trip.ride) return;
     else if (this.board == null) this.setBoard(i); // la primera parada tocada es la subida
     else { this.open = this.open === i ? null : i; this.frame(); }
   },
@@ -485,7 +493,8 @@ export default {
   onFeature(f) {
     if (f.layer.id !== "stops") return false;
     const i = f.properties.i, d = this.dir(), s = app.net.stops[d.stops[i]];
-    if (trip.ride) { if (i > trip.ride.board) this.setDest(i); return true; }
+    if (this.onBoardHere()) { if (i > this.board) this.setDest(i); return true; }
+    if (trip.ride) return true;
     if (this.board == null) { this.setBoard(i); return true; }
     showPopup(app.map, s.p, `<b>${esc(s.name)}</b><span>${posteLabel(app.net, d.stops[i])}</span>
       <div class="pop-actions"><button data-pop="board">Subo aquí</button>${i > this.board ? `<button data-pop="dest" class="red">Bajo aquí</button>` : ""}</div>`,
@@ -496,11 +505,13 @@ export default {
   // ---------- «Quiero ir aquí»: destino final desde tu parada ----------
   // Con un destino, la línea propone dónde bajarte (y el transbordo si hace falta), dibuja el tramo a pie y sugiere
   // alternativas desde tu poste (otras líneas que te dejan antes, con o sin transbordo).
-  canPickGo() { return this.board != null && !trip.ride; },
+  // También yendo ya en el bus: el destino fija dónde bajas.
+  canPickGo() { return this.board != null && (!trip.ride || this.rideHere()); },
   pickGo(k) {
     this.to = { p: k.p, label: placeLabel(app.net, k.p) };
     this.dest = null;
     this.computeTo();
+    if (this.onBoardHere()) { setBoardedDest(this.dest != null ? this.dir().stops[this.dest] : null); if (this.rideHere()) trip.ride.dest = this.dest; }
     Object.assign(app.params, { dest: this.dest, to: this.to });
     syncUrl();
     this.redraw();
@@ -554,8 +565,8 @@ export default {
       const l = t.second, d2 = l.route.dirs[l.dirIdx];
       how = `Bajas en <b>${destName}</b>, coges la ${badge(l.route, "xs")} hasta <b>${esc(net.stops[d2.stops[l.to]].name)}</b> y andas ${walkMin(t.endWalk)} min · ≈ ${Math.round(t.mine.total / 60)} min en total`;
     } else if (this.dest != null) how = `Bajas en <b>${destName}</b> y andas ${walkMin(t.endWalk)} min (${Math.round(t.endWalk / 10) * 10} m)`;
-    else how = `La ${esc(r.short)} no te acerca a ese punto desde aquí: mira las alternativas.`;
-    const alts = t.opts.filter((o) => o !== t.mine).slice(0, 3);
+    else how = `La ${esc(r.short)} no te acerca a ese punto desde aquí${this.onBoardHere() ? "" : ": mira las alternativas"}.`;
+    const alts = this.onBoardHere() ? [] : t.opts.filter((o) => o !== t.mine).slice(0, 3);
     const best = t.mine?.total ?? t.opts[0]?.total ?? Infinity, walkBetter = walkSec(t.direct) <= best;
     const altRow = (o) => {
       const i = t.opts.indexOf(o), l0 = o.legs[0], off = l0.fromStop !== boardId;
