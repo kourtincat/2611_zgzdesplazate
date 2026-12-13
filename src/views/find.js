@@ -4,7 +4,7 @@ import { ic } from "../icons.js";
 import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../network.js";
 import { setPostes, setLine, setData, animateArrows } from "../map.js";
 import { lineList } from "./explore.js";
-import { biziNear, biziClass } from "../bizi.js";
+import { biziNear, biziClass, biziPopup } from "../bizi.js";
 import { scheduledPasses, fmtClock, firstPass, fmtWhen } from "../prediction.js";
 
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -94,8 +94,10 @@ export default {
     biziNear(p).then((list) => {
       const el = $("near-bizi");
       if (!el || !list.length) return;
-      el.innerHTML = `<div class="block-title">Bizi cerca</div>` + list.map((s) => `<div class="bizi-row"><span class="bz-ico ${biziClass(s)}">${s.on ? s.bikes : "×"}</span>
-        <span class="rr-main"><b>${esc(s.name)}</b><span class="meta">${Math.round(s.d)} m · ${s.on ? `${s.bikes} bicis · ${s.docks} anclajes libres` : "fuera de servicio"}</span></span></div>`).join("");
+      el.innerHTML = `<div class="block-title">Bizi cerca</div>` + list.map((s, i) => `<button class="bizi-row" data-bz="${i}"><span class="bz-ico ${biziClass(s)}">${s.on ? s.bikes : "×"}</span>
+        <span class="rr-main"><b>${esc(s.name)}</b><span class="meta">${Math.round(s.d)} m · ${s.on ? `${s.bikes} bicis · ${s.docks} anclajes libres` : "fuera de servicio"}</span></span></button>`).join("");
+      // Como en «Cómo llegar a…»: tocar una estación la muestra en el mapa con sus bicis y anclajes.
+      el.onclick = (e) => { const b = e.target.closest("[data-bz]"); if (!b) return; const s = list[+b.dataset.bz]; fly({ center: s.p, zoom: 16.5 }); biziPopup(s); };
     });
     el.querySelector(".line-filter").onclick = (e) => {
       const b = e.target.closest("[data-line]");

@@ -24,6 +24,7 @@ export default {
           <span class="meta">${me ? `${Math.round(haversine(me, st.p))} m de ti · ` : ""}${net.byStop[id].length} línea${net.byStop[id].length > 1 ? "s" : ""}</span></div>
         <div class="hero-actions">${starBtn(isFav({ t: "poste", id }))}</div>
       </div>
+      <p class="tap-hint">Toca una línea para ver su bus y marcar dónde bajas</p>
       <div id="poste-lines" class="poste-card flat"></div>
       <div class="poste-upd">
         ${st.tram ? "" : `<button class="pill cool" id="poste-refresh" data-cool="10" data-cool-key="p${st.code}" aria-label="Actualizar tiempos">${ic("refresh", 16)} Actualizar</button>`}
@@ -32,7 +33,7 @@ export default {
       <button class="cta small wide" id="poste-plan">¿A dónde vas? Ver opciones desde aquí</button>
       ${others.length ? `<div class="block"><div class="block-title">Postes al lado (otro sentido u otras líneas)</div>${others.map((n) =>
         `<button class="res-item" data-id="${n.id}"><b>${esc(net.stops[n.id].name)}</b><span class="meta">${posteLabel(net, n.id)} · ${Math.round(n.d)} m · ${net.byStop[n.id].map((x) => badge(x.route, "xs")).join("")}</span></button>`).join("")}</div>` : ""}
-      <p class="meta">Toca una línea para ver dónde vienen sus buses y marcar dónde te bajas.</p>`;
+`;
     setPostes(app.map, [{ id, p: st.p, label: st.tram ? st.name : String(st.code), sel: true }, ...others.map((n) => ({ id: n.id, p: net.stops[n.id].p, label: String(net.stops[n.id].code || "") }))]);
     // Sus líneas resaltadas (el resto de la red atenuada) para ver por dónde pasan.
     setNetwork(app.map, net, new Set(net.byStop[id].map((x) => x.route.id)), true, 0.05);

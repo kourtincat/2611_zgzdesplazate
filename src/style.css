@@ -1079,3 +1079,13 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .res-item.res-place { flex-direction: row; align-items: center; gap: 12px; }
 .res-place .pl-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font-size: 18px; border: 2px solid var(--frame); border-radius: 6px; }
 .res-place .rr-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+
+/* Pista de «esto se toca» igual en toda la app: cada fila o tarjeta que abre algo (una línea, un poste, un resultado,
+   una estación) lleva «›» al final y se marca al pulsarla. Lo que no lleva «›» y no es un botón no se toca. */
+.lt-row, .res-item, .fav-card, .rec-row, .line-chip, button.bizi-row { position: relative; padding-right: 30px; }
+.lt-row::after, .res-item::after, .fav-card::after, .rec-row::after, .line-chip::after, button.bizi-row::after {
+  content: ""; position: absolute; right: 12px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
+  border-top: 2.5px solid currentColor; border-right: 2.5px solid currentColor; transform: rotate(45deg); opacity: .5; pointer-events: none;
+}
+.lt-row:active, .line-chip:active, button.bizi-row:active, .alt-row:active { background: var(--hover); }
+.tap-hint { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
