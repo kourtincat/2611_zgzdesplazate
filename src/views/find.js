@@ -1,5 +1,5 @@
 // Ubicar parada: por distancia (GPS o punto del mapa), por número de poste / nombre, o por ruta.
-import { app, $, esc, go, fly, simpleTop, locate, myPos, badge, posteLabel, arrivals, cooled, setPick, serviceChip, syncUrl, findRoute } from "../app.js";
+import { app, $, esc, go, fly, placeLabel, simpleTop, locate, myPos, badge, posteLabel, arrivals, cooled, setPick, serviceChip, syncUrl, findRoute } from "../app.js";
 import { ic } from "../icons.js";
 import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../network.js";
 import { setPostes, setLine, setData, animateArrows } from "../map.js";
@@ -90,7 +90,9 @@ export default {
     const near = line
       ? line.dirs.map((d, dirIdx) => { const s = nearestStop(net, d, p); return { id: s.id, d: s.d, only: { route: line, dirIdx } }; })
       : stopsNear(net, p, 600, 10);
-    el.innerHTML = `<div class="line-filter" role="group" aria-label="Filtrar por línea">
+    // «¿A dónde vas?» va arriba y una sola vez: no depende de un poste; desde aquí el planificador elige el poste que te conviene.
+    el.innerHTML = `<button class="cta small wide near-plan" id="near-plan">¿A dónde vas? Busca el mejor poste</button>
+      <div class="line-filter" role="group" aria-label="Filtrar por línea">
         <button class="fchip ${line ? "" : "on"}" data-line="">Todas</button>
         ${(line && !lines.some((x) => x.route === line) ? [{ route: line }, ...lines] : lines).slice(0, 14).map((x) => `<button class="fchip ${x.route === line ? "on" : ""}" data-line="${esc(x.route.short)}">${badge(x.route, "xs")}</button>`).join("")}
       </div>
@@ -119,6 +121,7 @@ export default {
     if (!this._fitted) { fly({ center: p, zoom: 16, pitch: app.flat ? 0 : 50 }); this._fitted = true; }
     cooled($("find-refresh"), () => this.loadTimes(near));
     $("near-postes").onclick = (e) => this.onListClick(e);
+    $("near-plan").onclick = () => go("plan", { origin: { p, label: app.params.point ? placeLabel(net, p) : "Mi ubicación" } });
     this.loadTimes(near);
   },
   showLine(route, dirIdx = 0) {

@@ -1105,3 +1105,9 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 :root[data-theme="light"] .brand-home, :root[data-theme="light"] #topbar .icon-btn, :root[data-theme="light"] .route-id,
 :root[data-theme="light"] .top-title, :root[data-theme="light"] .map-tools #tools-btn { box-shadow: 0 3px 12px rgba(0,0,0,.14); }
 .board:disabled { background: #2a2b31; }
+
+/* Línea: lo que se usa (Me he bajado, recargar poste/línea) justo debajo de tu parada; las estadísticas, al final. */
+.rv > .actions-row, .rv > #extra { order: 1; }
+.rv > .stats-part { order: 5; }
+
+.near-plan { margin: 0 0 10px; }

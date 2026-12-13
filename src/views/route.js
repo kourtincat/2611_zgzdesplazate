@@ -84,7 +84,7 @@ export default {
         <div class="block-title">Recorrido <span class="meta">· toca una parada para subir o bajar · círculos de color = correspondencias</span></div>
         <div id="stops"></div>
       </div>
-      <div class="block stop-part">
+      <div class="block stop-part stats-part">
         <div class="block-title">Próxima hora en tu parada</div>
         <div id="timeline"></div>
         <p id="habit-note" class="meta"></p>
@@ -465,7 +465,9 @@ export default {
     });
     $("habit-note").textContent = habit.length
       ? `Hábito observado en esta parada: ${habit.slice(0, 8).map((h) => fmtClock(h.sec)).join(" · ")}${habit.length > 8 ? "…" : ""}`
-      : "Aún no hay hábito observado aquí (el sistema aprende con los snapshots diarios).";
+      : `Aún no hay hábito aquí: hace falta ver pasar el ${vehicle(r)} a la misma hora en al menos 2 ${({ L: "laborables", S: "sábados", D: "domingos" })[type]}. Se aprende solo con los datos de cada día.`;
+    // Ya en el bus, «próxima hora en tu parada» no aporta nada (nada viene hacia ella): se oculta.
+    document.querySelector(".stats-part").style.display = onBoard ? "none" : "";
     setFoot(feedLabel(net, r), `${this.poll_?.U?.ok ? `poste actualizado hace ${Math.round((now - this.poll_.at) / 1000)} s` : r.live ? "sin datos de Avanza" : "Tranvía: sólo horario"}`);
     this.renderExtra();
   },
@@ -686,6 +688,8 @@ export default {
     if (!app.social) { el.innerHTML = ""; return; }
     if (trip.ride) {
       const rd = trip.ride, mine = rd.route === r.id && rd.dir === d.dir;
+      // La bajada que ves en esta línea (marcada aquí o propuesta por «Quiero ir aquí») manda sobre la guardada en el viaje.
+      if (mine && this.dest != null && rd.dest !== this.dest) rd.dest = this.dest;
       const destId = rd.dest != null ? net.byId[rd.route].dirs.find((x) => x.dir === rd.dir).stops[rd.dest] : null;
       el.innerHTML = `<div class="extra-box ride"><div class="ride-head"><span class="live-dot"></span><b>En ruta${mine ? "" : ` · línea ${esc(net.byId[rd.route].short)}`}</b>
         <span class="badge-status ${rd.status}">${rd.status === "confirmed" ? "Verificado ✓" : "Validando con tu GPS…"}</span></div>
