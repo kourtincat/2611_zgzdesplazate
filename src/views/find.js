@@ -5,7 +5,7 @@ import { stopsNear, routesNear, nearestStop, dayType, secOfDay } from "../networ
 import { setPostes, setLine, setData, animateArrows } from "../map.js";
 import { lineList } from "./explore.js";
 import { biziNear, biziClass, biziPopup } from "../bizi.js";
-import { scheduledPasses, fmtClock, firstPass, fmtWhen } from "../prediction.js";
+import { scheduledPasses, firstPass, fmtWhen } from "../prediction.js";
 
 const norm = (s) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
@@ -16,15 +16,19 @@ export function lineTimes(net, stopId, rows) {
     const d = route.dirs[dirIdx];
     const live = (rows || []).filter((r) => r.line === route.short.toUpperCase()).map((r) => r.min).filter((m) => m !== null).sort((a, b) => a - b);
     let t;
+    // Siempre en minutos que faltan, como el número grande de la línea. Si tras el próximo no hay más hoy: «fin de servicio».
+    const later = scheduledPasses(d, type, idx, now, 6 * 3600);
+    const end = `<small class="lt-end">fin de servicio</small>`;
     if (live.length) {
-      t = `<span class="lt-now">${live.slice(0, 2).map((m) => `<b class="live">${m === 0 ? "YA" : m + "'"}</b>`).join(" · ")}</span>`;
+      t = `<span class="lt-now">${live.slice(0, 2).map((m) => `<b class="live">${fmtMin(m)}</b>`).join(" · ")}</span>`;
+      if (live.length === 1 && !later.some((x) => x > now + live[0] * 60 + 300)) t += end;
       // Puntualidad observada: si de media llega ≥ 2 min distinto de lo que dice Avanza, se indica.
       const a = (rows || []).find((r) => r.line === route.short.toUpperCase() && r.min === live[0])?.adj;
       if (a && Math.abs(a.real - live[0]) >= 2) t += ` <small class="adj" title="Media de ${a.n} pasos observados (${a.scope})">real ~${a.real}'</small>`;
     }
     else {
-      const next = scheduledPasses(d, type, idx, now, 2 * 3600).slice(0, 2);
-      if (next.length) t = `<span class="sched">hor. ${next.map(fmtClock).join(" · ")}</span>`;
+      const next = later.slice(0, 2);
+      if (next.length) t = `<span class="sched">${next.map((x) => fmtMin(Math.round((x - now) / 60))).join(" · ")}</span>${next.length === 1 ? end : ""}`;
       else {
         // Sin pasos en las próximas 2 h: se dice cuándo vuelve, si el horario lo sabe.
         const first = firstPass(d, idx);
@@ -35,14 +39,17 @@ export function lineTimes(net, stopId, rows) {
   });
 }
 
+// Minutos que faltan, en corto: «llegando», «7 min», «1 h 05».
+export const fmtMin = (m) => (m <= 0 ? "llegando" : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
+
 // Próximo paso de cada línea de un poste, en corto (para tarjetas de favoritos y "cerca de mí").
 export function nextByLine(net, stopId, rows) {
   const type = dayType(), now = secOfDay();
   return net.byStop[stopId].map(({ route, dirIdx, idx }) => {
     const live = (rows || []).filter((r) => r.line === route.short.toUpperCase()).map((r) => r.min).filter((m) => m !== null).sort((a, b) => a - b);
-    if (live.length) return { route, dirIdx, idx, txt: live[0] === 0 ? "YA" : `${live[0]}'`, live: true };
-    const next = scheduledPasses(route.dirs[dirIdx], type, idx, now, 2 * 3600)[0];
-    return { route, dirIdx, idx, txt: next != null ? fmtClock(next) : "—", live: false };
+    if (live.length) return { route, dirIdx, idx, txt: fmtMin(live[0]), live: true };
+    const next = scheduledPasses(route.dirs[dirIdx], type, idx, now, 6 * 3600)[0];
+    return { route, dirIdx, idx, txt: next != null ? fmtMin(Math.round((next - now) / 60)) : "—", live: false };
   });
 }
 
