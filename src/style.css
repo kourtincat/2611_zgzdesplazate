@@ -1114,3 +1114,7 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 
 /* Versión (AAMMDD.N) bajo «by kourtin». */
 .app-version { margin: 2px 0 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--mute); letter-spacing: .3px; }
+
+/* Poste que es cabecera o final de una línea: etiqueta junto al destino. */
+.lt-tag { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule2); font: 700 10px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .3px; color: var(--mute); vertical-align: middle; white-space: nowrap; }
+.lt-tag.end { border-color: var(--trip); color: var(--trip); }

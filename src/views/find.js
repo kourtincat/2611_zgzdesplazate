@@ -35,7 +35,7 @@ export function lineTimes(net, stopId, rows) {
         t = `<span class="sched">sin servicio</span>${first != null ? ` <small class="adj">desde ${fmtWhen(first)}</small>` : ""}`;
       }
     }
-    return { route, dirIdx, idx, html: `<div class="lt-row" data-route="${route.id}" data-dir="${dirIdx}" data-idx="${idx}">${badge(route)}<span class="lt-dest">→ ${esc(d.headsign)}</span><span class="lt-time">${t}</span></div>` };
+    return { route, dirIdx, idx, html: `<div class="lt-row" data-route="${route.id}" data-dir="${dirIdx}" data-idx="${idx}">${badge(route)}<span class="lt-dest">→ ${esc(d.headsign)}${idx === 0 ? ` <em class="lt-tag">inicio de línea</em>` : idx === d.stops.length - 1 ? ` <em class="lt-tag end">fin de línea</em>` : ""}</span><span class="lt-time">${t}</span></div>` };
   });
 }
 
