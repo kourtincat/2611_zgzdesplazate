@@ -8,12 +8,11 @@ const api = () => ({
 });
 
 // Versión = fecha de despliegue y número de despliegue de ese día (AAMMDD.N): la pone deploy/update.sh en APP_VERSION.
-// En local, «dev». Se ve bajo «by kourtin» (inicio, información y pantalla de carga).
+// En local, «dev». Se ve bajo «by kourtin» en el inicio y en información (en la pantalla de carga, no).
 const APP_VERSION = process.env.APP_VERSION || "dev";
-const version = () => ({ name: "app-version", transformIndexHtml: (html) => html.replaceAll("%APP_VERSION%", APP_VERSION) });
 
 export default defineConfig(async ({ mode }) => {
-  const plugins = [api(), version()];
+  const plugins = [api()];
   // `npm run dev:mobile`: HTTPS autofirmado para que la geolocalización funcione desde el móvil en la red local.
   if (mode === "mobile") plugins.push((await import("@vitejs/plugin-basic-ssl")).default());
   return {
