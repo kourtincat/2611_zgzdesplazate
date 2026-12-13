@@ -1089,3 +1089,19 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 }
 .lt-row:active, .line-chip:active, button.bizi-row:active, .alt-row:active { background: var(--hover); }
 .tap-hint { margin: 0 0 6px; font-size: 13px; color: var(--mute); }
+
+/* Tiempos de cada línea en el poste: minutos que faltan; «fin de servicio» debajo, en su propia línea, para que quepa. */
+.lt-time .sched { font-size: 14px; }
+.lt-end { display: block; margin-top: 2px; font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--trip); text-transform: uppercase; letter-spacing: .3px; }
+
+/* Mapa y menú nunca del mismo tono: con mucha luz o poca visibilidad se tiene que ver dónde acaba el mapa y empieza el panel.
+   Oscuro: el mapa queda casi negro y el panel (y la barra de arriba) suben a gris; las tarjetas, un escalón más hundidas.
+   Claro: el panel sigue blanco y el fondo del mapa baja a gris cálido (map.js). En los dos, sombra en el borde del panel. */
+:root { --panel: #222328; --glass: #222328; --card: #141519; --rule: #2e3037; --hover: #27282e; --frame: #4a4d55; --frame-hi: #2c2e34; }
+:root[data-theme="light"] { --panel: #ffffff; --glass: #ffffff; --frame: #a9acb3; }
+#sheet, .brand-home, #topbar .icon-btn, .route-id, .top-title, .map-tools #tools-btn { box-shadow: 0 4px 18px rgba(0,0,0,.45); }
+#sheet { box-shadow: 0 -6px 24px rgba(0,0,0,.5); }
+:root[data-theme="light"] #sheet { box-shadow: 0 -6px 24px rgba(0,0,0,.18); }
+:root[data-theme="light"] .brand-home, :root[data-theme="light"] #topbar .icon-btn, :root[data-theme="light"] .route-id,
+:root[data-theme="light"] .top-title, :root[data-theme="light"] .map-tools #tools-btn { box-shadow: 0 3px 12px rgba(0,0,0,.14); }
+.board:disabled { background: #2a2b31; }

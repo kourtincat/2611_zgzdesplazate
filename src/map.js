@@ -51,7 +51,7 @@ export async function createMap(container, bounds) {
   map.addLayer({
     id: "buildings-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 13,
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0d0e11", 60, "#1a1c22"],
+      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0b0c0f", 60, "#15161b"],
       "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 1,
@@ -161,7 +161,7 @@ const OWN = new Set(["buildings-3d", "net", "sel-street", "plan-street", "bizi",
 let darkPaint = null;
 function lightPaint(l) {
   const id = l.id;
-  if (l.type === "background") return { "background-color": "#efeee9" };
+  if (l.type === "background") return { "background-color": "#e2e1d9" }; // más oscuro que el panel blanco: se distingue mapa de menú
   if (/water/.test(id) && l.type === "fill") return { "fill-color": "#b7d2e8" };
   if (/park|landcover_wood|landcover_grass/.test(id) && l.type === "fill") return { "fill-color": "#d5e8c8", "fill-opacity": 0.7 };
   if (l.type === "fill") return { "fill-opacity": 0 };
@@ -180,7 +180,7 @@ export function setMapTheme(map, theme) {
   const light = theme === "light";
   map.setPaintProperty("buildings-3d", "fill-extrusion-color", light
     ? ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#ebeae6", 60, "#e2e0db"]
-    : ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0d0e11", 60, "#1a1c22"]);
+    : ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#0b0c0f", 60, "#15161b"]);
   // Modo claro: las caras de los edificios con poco contraste entre sí (luz suave, sin degradado vertical y algo
   // transparentes); con el contraste del modo oscuro se veían dientes de sierra en las aristas.
   map.setPaintProperty("buildings-3d", "fill-extrusion-opacity", light ? 0.6 : 1); // opacos en oscuro: translúcidos se veían unos a través de otros
