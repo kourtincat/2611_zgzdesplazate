@@ -1111,3 +1111,7 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 .rv > .stats-part { order: 5; }
 
 .near-plan { margin: 0 0 10px; }
+
+/* Versión (AAMMDD.N) bajo «by kourtin». */
+.app-version { margin: 2px 0 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--mute); letter-spacing: .3px; }
+.boot-by + .app-version { opacity: 0; animation: boot-by .6s ease .5s forwards; }

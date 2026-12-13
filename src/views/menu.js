@@ -48,6 +48,7 @@ export default {
         <div id="home-res" hidden></div>
         <div id="home-saved"></div>
         <p class="by-kourtin"><a href="https://kourtin.com" target="_blank" rel="noopener">by kourtin</a></p>
+        <p class="app-version">v${__APP_VERSION__}</p>
       </div>`;
     this.live = this.live || {};
     this.items = new Map();
