@@ -16,6 +16,7 @@ export function clientId() {
 
 const get = async (url, fallback) => { try { const r = await fetch(url); return r.ok ? await r.json() : fallback; } catch { return fallback; } };
 export const fetchLive = (route, dir) => get(`/api/live?route=${route.id}&dir=${dir.dir}`, { reports: [], trackers: [] });
+export const fetchObserved = (route, poste, type) => get(`/api/observed?line=${route.short}&poste=${poste}&type=${type}`, { passes: [], punct: { poste: [], line: [] } });
 export const fetchHabits = (route, postes, type) => get(`/api/habits?line=${route.short}&postes=${postes.join(",")}&type=${type}`, {});
 
 export async function post(url, body) {

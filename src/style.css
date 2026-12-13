@@ -1118,3 +1118,18 @@ body[data-view="loading"] #sheet, body[data-view="loading"] .map-tools { visibil
 /* Poste que es cabecera o final de una línea: etiqueta junto al destino. */
 .lt-tag { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--rule2); font: 700 10px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .3px; color: var(--mute); vertical-align: middle; white-space: nowrap; }
 .lt-tag.end { border-color: var(--trip); color: var(--trip); }
+
+/* Tu parada en datos: la conclusión arriba (para decidir), las nubes de puntos debajo. */
+.stats-verdict { margin: 4px 0 10px; padding: 10px 12px; border-left: 4px solid var(--bus); background: var(--card); border-radius: 6px; font-size: 14px; line-height: 1.4; }
+.stats-verdict p { margin: 0; }
+.stats-verdict p + p { margin-top: 6px; }
+.stats-verdict:empty { display: none; }
+.tl-seen { fill: var(--bus); opacity: .55; }
+.pc-band { fill: #22c55e; opacity: .12; }
+.pc-diag { stroke: #22c55e; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.pc-ok { fill: #22c55e; opacity: .7; }
+.pc-off { fill: var(--bus); opacity: .45; }
+:root[data-theme="light"] .pc-off, :root[data-theme="light"] .tl-seen { fill: #b38f00; }
+.pc-now { stroke: var(--trip); stroke-width: 1.5; }
+.pc-now-l { fill: var(--trip); font: 700 9px var(--mono); }
+#punct-chart { margin-top: 4px; }

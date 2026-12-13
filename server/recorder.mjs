@@ -23,12 +23,16 @@ const SWEEP_MIN = +(process.env.SWEEP_MINUTES ?? 15);
 const MAX_BUDGET = +(process.env.COLLECT_BUDGET ?? 40);
 
 const latest = new Map();   // poste -> { at, rows }
-const prevMin = new Map();  // "poste|line" -> { min, t } última lectura
-const pending = new Map();  // "poste|line" -> [{ t, m }] predicciones del próximo bus desde el último paso
 export let punct = {};      // modelo: "line|poste|bucket" y "line|*|bucket" -> { n, med, p25, p75 }
 const watched = new Map();  // poste -> último acceso de un usuario
 let sample = [], cursor = 0, lastSnap = Date.now();
 export let habits = {};
+// Datos crudos para la ficha de tu parada (nube de puntos): cada paso visto y cada «dijo X min, tardó Y».
+//  observed: "línea|poste|tipo de día" -> [[segundo del día, día AAAA-MM-DD]] (últimos 28 días)
+//  punctRaw: "línea|poste" y "línea|*" -> [[min anunciados, error en min]] (los más recientes)
+export let observed = {};
+const punctRaw = new Map();
+export const punctPoints = (line, p) => ({ poste: punctRaw.get(`${line}|${p}`) || [], line: punctRaw.get(`${line}|*`) || [] });
 
 const day = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const append = (file, obj) => { fs.mkdirSync(SNAP, { recursive: true }); fs.appendFileSync(path.join(SNAP, file), JSON.stringify(obj) + "\n"); };
@@ -37,28 +41,45 @@ const secOfDay = (t) => { const d = new Date(t); return d.getHours() * 3600 + d.
 
 export const watch = (p) => watched.set(+p, Date.now());
 
+// Detector de pasos y de puntualidad (el mismo en vivo y al reconstruir desde los snapshots: rebuild-observations.mjs).
+// Sólo cuenta un paso cuando hay lecturas seguidas del poste (≤ 3 min entre una y otra): el ETA estaba en 0-1 min y
+// salta ≥ 3 min (ya anuncia el siguiente bus). Si el bus pasa entre dos lecturas lejanas (postes que sólo recorre el
+// barrido, cada ~15 min) no se apunta nada y se tiran sus predicciones: antes se comparaban con el bus siguiente y
+// salían errores del tamaño de la frecuencia («dijo 4 min, tardó 29»).
+export function makeDetector() {
+  const prev = new Map(), pending = new Map();
+  return (p, rows, at) => {
+    const out = [], byLine = {};
+    rows.forEach((r) => { if (r.min !== null) byLine[r.line] = Math.min(byLine[r.line] ?? 99, r.min); });
+    for (const [line, min] of Object.entries(byLine)) {
+      const k = `${p}|${line}`, before = prev.get(k), close = before && at - before.t <= 3 * 60000;
+      if (before && min >= before.min + 3) {
+        if (close && before.min <= 1) {
+          const tp = before.t + before.min * 60000;
+          out.push({ pass: { t: tp, poste: p, line } });
+          for (const o of pending.get(k) || []) {
+            if (o.t >= tp || o.m > 45) continue;
+            const err = Math.round(((tp - o.t) / 60000 - o.m) * 10) / 10; // + = llegó más tarde de lo anunciado; - = antes
+            if (Math.abs(err) <= 30) out.push({ punct: { t: o.t, poste: p, line, m: o.m, err } });
+          }
+        }
+        pending.delete(k); // ese bus ya pasó (visto o no): sus predicciones no valen para el siguiente
+      } else if (before && !close) pending.delete(k); // hueco sin lecturas: puede haber pasado sin verlo
+      // Predicción para el próximo bus (una cada 2 min como mucho, para no sobrerrepresentar postes muy consultados).
+      const q = pending.get(k) || [];
+      if (min > 1 && (!q.length || at - q[q.length - 1].t >= 120000)) { q.push({ t: at, m: min }); pending.set(k, q.filter((o) => at - o.t < 60 * 60000)); }
+      prev.set(k, { min, t: at });
+    }
+    return out;
+  };
+}
+const detect = makeDetector();
+
 onObservation((p, rows, at) => {
   latest.set(p, { at, rows });
-  // Detección de paso por línea: mínimo ETA ≤ 1 min que en la siguiente lectura sube ≥ 3 min.
-  const byLine = {};
-  rows.forEach((r) => { if (r.min !== null) byLine[r.line] = Math.min(byLine[r.line] ?? 99, r.min); });
-  for (const [line, min] of Object.entries(byLine)) {
-    const k = `${p}|${line}`, before = prevMin.get(k);
-    if (before && before.min <= 1 && min >= before.min + 3) {
-      // Pasó: hora estimada = la última lectura «≤ 1 min» + ese minuto (si la lectura es reciente; si no, la de ahora).
-      const tp = at - before.t < 3 * 60000 ? before.t + before.min * 60000 : at;
-      append(`${day(at)}.passes.ndjson`, { t: tp, poste: p, line });
-      for (const o of pending.get(k) || []) {
-        if (o.t >= tp || o.m > 45) continue;
-        const err = Math.round(((tp - o.t) / 60000 - o.m) * 10) / 10; // + = llegó más tarde de lo anunciado; - = antes
-        if (Math.abs(err) <= 30) { const e = { t: o.t, poste: p, line, m: o.m, err }; append(`${day(at)}.punct.ndjson`, e); learn(e); }
-      }
-      pending.delete(k);
-    }
-    // Predicción para el próximo bus (una cada 2 min como mucho, para no sobrerrepresentar postes muy consultados).
-    const q = pending.get(k) || [];
-    if (min > 1 && (!q.length || at - q[q.length - 1].t >= 120000)) { q.push({ t: at, m: min }); pending.set(k, q.filter((o) => at - o.t < 60 * 60000)); }
-    prevMin.set(k, { min, t: at });
+  for (const ev of detect(p, rows, at)) {
+    if (ev.pass) { const e = ev.pass; append(`${day(at)}.passes.ndjson`, e); (observed[`${e.line}|${p}|${dayType(e.t)}`] ??= []).push([secOfDay(e.t), day(e.t)]); }
+    if (ev.punct) { append(`${day(at)}.punct.ndjson`, ev.punct); learn(ev.punct); }
   }
 });
 
@@ -92,6 +113,9 @@ function learn(e) {
     const a = errs.get(k) || []; a.push(e.err); if (a.length > 300) a.shift(); errs.set(k, a);
     punct[k] = stats(a);
   }
+  for (const [k, max] of [[`${e.line}|${e.poste}`, 400], [`${e.line}|*`, 600]]) {
+    const a = punctRaw.get(k) || []; a.push([e.m, e.err]); if (a.length > max) a.shift(); punctRaw.set(k, a);
+  }
 }
 const stats = (a) => { const s = [...a].sort((x, y) => x - y), q = (f) => s[Math.min(s.length - 1, Math.floor(f * s.length))]; return { n: s.length, med: q(0.5), p25: q(0.25), p75: q(0.75) }; };
 // Corrección para lo que anuncia Avanza ahora: primero del propio poste; si hay pocos datos, de la línea.
@@ -109,7 +133,7 @@ export function learnBoarding(line, p, pred) {
 }
 // Reconstrucción con los últimos 28 días (al arrancar y cada día).
 export function buildPunctuality() {
-  errs.clear(); punct = {};
+  errs.clear(); punct = {}; punctRaw.clear();
   if (!fs.existsSync(SNAP)) return punct;
   const since = Date.now() - 28 * 864e5;
   for (const f of fs.readdirSync(SNAP).filter((f) => f.endsWith(".punct.ndjson")).sort())
@@ -130,6 +154,7 @@ export function buildHabits() {
       (groups[`${e.line}|${e.poste}|${dayType(e.t)}`] ??= []).push({ sec: secOfDay(e.t), day: day(e.t) });
     }
   }
+  observed = Object.fromEntries(Object.entries(groups).map(([k, xs]) => [k, xs.map((x) => [x.sec, x.day])]));
   const out = {};
   for (const [k, xs] of Object.entries(groups)) {
     xs.sort((a, b) => a.sec - b.sec);
@@ -152,7 +177,7 @@ export function startRecorder(network) {
   for (const r of network.routes) if (r.live) for (const d of r.dirs) d.stops.forEach((id) => set.add(network.stops[id].code));
   sample = [...set].filter(Boolean);
   buildPunctuality();
-  try { habits = JSON.parse(fs.readFileSync(MODEL, "utf8")).habits; } catch { buildHabits(); }
+  buildHabits(); // también llena «observed» (pasos crudos) para la nube de puntos
   let today = day();
   setInterval(async () => {
     if (MAX_BUDGET > 0) await poll().catch(() => {});

@@ -20,7 +20,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { poste, scanLine, healthStatus, posteStatus } from "./avanza.mjs";
-import { startRecorder, watch, habits, punctualityFor, learnBoarding } from "./recorder.mjs";
+import { startRecorder, watch, habits, observed, punctPoints, punctualityFor, learnBoarding } from "./recorder.mjs";
 import { initTrips, checkin, board, progress, end, liveTrackers, loadReports } from "./trips.mjs";
 import { vapidPublicKey, addWait, updateWait, removeWait } from "./push.mjs";
 import { hit } from "./stats.mjs";
@@ -126,6 +126,11 @@ export async function handleApi(req, res, next) {
       const out = {};
       for (const p of (q("postes") || "").split(",")) if (habits[`${line}|${p}|${type}`]) out[p] = habits[`${line}|${p}|${type}`];
       return json(res, 200, out);
+    }
+    // Ficha de tu parada: pasos vistos otros días del mismo tipo y «Avanza dijo X, tardó Y» (poste y línea entera).
+    if (url.pathname === "/api/observed") {
+      const line = (q("line") || "").toUpperCase(), p = +q("poste"), type = q("type") || "L";
+      return json(res, 200, { passes: observed[`${line}|${p}|${type}`] || [], punct: punctPoints(line, p) });
     }
     if (url.pathname === "/api/geocode") {
       const text = (q("q") || "").trim();

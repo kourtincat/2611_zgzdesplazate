@@ -6,8 +6,8 @@ import { plan } from "../planner.js";
 import { nearestStop, dirLabel, dayType, secOfDay, connections, stopDone, feedLabel } from "../network.js";
 import { setLine, setAlt, setStops, setTrip, setBuses, animateArrows, showPopup, setMarker, setData, fc, line } from "../map.js";
 import { liveEstimate, busesFromScan, scheduledBuses, scheduledPasses, alongFromT, stopIndexFromT, stopIndexFromAlong, tFromAlong, fmtEta, fmtClock, CALIB_BACK } from "../prediction.js";
-import { renderStops, renderTimeline } from "../diagram.js";
-import { fetchLive, fetchHabits, passesAt, tentative, mergeHabits, liveSignals } from "../crowd.js";
+import { renderStops, renderTimeline, renderPunct } from "../diagram.js";
+import { fetchLive, fetchObserved, fetchHabits, passesAt, tentative, mergeHabits, liveSignals } from "../crowd.js";
 import { trip, startGps, checkIn, board, endRide, cancelCheckin } from "../trip.js";
 import { haversine } from "../geo.js";
 import { connChips } from "./explore.js";
@@ -86,8 +86,12 @@ export default {
       </div>
       <div class="block stop-part stats-part">
         <div class="block-title">Próxima hora en tu parada</div>
+        <div id="stats-verdict" class="stats-verdict"></div>
         <div id="timeline"></div>
         <p id="habit-note" class="meta"></p>
+        <div class="block-title">¿Acierta Avanza aquí?</div>
+        <div id="punct-chart"></div>
+        <p id="punct-note" class="meta"></p>
       </div>
       <p class="foot meta" id="foot"></p></div>`;
     cooled($("refresh-btn"), () => { this.poll(); toast("Actualizando poste…"); });
@@ -290,9 +294,10 @@ export default {
 
   async load(withScan) {
     const r = this.route, d = this.dir(), code = this.board != null ? app.net.stops[d.stops[this.board]].code : null;
-    const [live, habits] = await Promise.all([fetchLive(r, d), r.live && code ? fetchHabits(r, [code], dayType()) : {}]);
+    const [live, habits, obs] = await Promise.all([fetchLive(r, d), r.live && code ? fetchHabits(r, [code], dayType()) : {},
+      r.live && code ? fetchObserved(r, code, dayType()) : null]);
     if (!this.alive(r, d)) return;
-    this.live = live; this.habits = habits[code] || [];
+    this.live = live; this.habits = habits[code] || []; this.obs = obs;
     await this.poll();
     if (withScan && r.live) this.scan();
   },
@@ -457,19 +462,57 @@ export default {
         (diff ? ` · ${Math.abs(diff)} min ${diff > 0 ? "antes" : "después"} de lo que marca Avanza` : "");
     }
 
+    this.renderStats(nowSec, type, pollNext && !nextFromScan ? pollNext.raw : null);
     renderTimeline($("timeline"), r, nowSec, 3600, {
+      seen: this.seen_ || [],
       live: live.filter((b) => b.T <= d.offsets[u]).map((b) => nowSec + etaU(b)),
       sched: scheduledPasses(d, type, u, nowSec, 3600),
       habit,
       users: app.social ? [...signals.map((s) => secOfDay(new Date(s.at))), ...users.filter((b) => b.T <= d.offsets[u]).map((b) => nowSec + etaU(b))] : null,
     });
-    $("habit-note").textContent = habit.length
-      ? `Hábito observado en esta parada: ${habit.slice(0, 8).map((h) => fmtClock(h.sec)).join(" · ")}${habit.length > 8 ? "…" : ""}`
-      : `Aún no hay hábito aquí: hace falta ver pasar el ${vehicle(r)} a la misma hora en al menos 2 ${({ L: "laborables", S: "sábados", D: "domingos" })[type]}. Se aprende solo con los datos de cada día.`;
+    $("habit-note").textContent = habit.length ? `Horas habituales (vistas varios días): ${habit.slice(0, 8).map((h) => fmtClock(h.sec)).join(" · ")}${habit.length > 8 ? "…" : ""}. Puntos: cada vez que lo vimos pasar otros días.` : "Puntos de «otros días»: cada vez que lo vimos pasar por aquí otros días del mismo tipo.";
     // Ya en el bus, «próxima hora en tu parada» no aporta nada (nada viene hacia ella): se oculta.
     document.querySelector(".stats-part").style.display = onBoard ? "none" : "";
     setFoot(feedLabel(net, r), `${this.poll_?.U?.ok ? `poste actualizado hace ${Math.round((now - this.poll_.at) / 1000)} s` : r.live ? "sin datos de Avanza" : "Tranvía: sólo horario"}`);
     this.renderExtra();
+  },
+
+  // ---------- Tu parada en datos: cuándo pasa de verdad y si fiarse de Avanza ----------
+  // Arriba, la conclusión en frases (lo que sirve para decidir); debajo, las nubes de puntos que la sostienen.
+  renderStats(nowSec, type, cur) {
+    const o = this.obs, r = this.route, days = { L: "laborables", S: "sábados", D: "domingos" }[type];
+    // Se repinta cada 30 s o si cambia lo que anuncia Avanza (el resto del panel se refresca cada segundo).
+    const key = [this.board, Math.floor(nowSec / 30), cur, o?.passes.length, o?.punct.poste.length];
+    if (String(this.statsKey) === String(key)) return; this.statsKey = key;
+    if (!r.live || !o) { $("stats-verdict").innerHTML = ""; $("punct-chart").innerHTML = ""; $("punct-note").textContent = r.live ? "" : "El tranvía no da tiempos en vivo: no hay puntualidad que medir."; return; }
+    const dayIdx = [...new Set(o.passes.map((p) => p[1]))].sort();
+    const seen = o.passes.map(([sec, dd]) => ({ sec, k: dayIdx.indexOf(dd) }));
+    this.seen_ = seen;
+    // Pasos de otros días en la próxima hora, agrupados (±3 min): «pasó hacia 13:22 (3 días)».
+    const win = seen.filter((p) => p.sec >= nowSec - 120 && p.sec <= nowSec + 3600).sort((a, b) => a.sec - b.sec), groups = [];
+    for (const p of win) { const g = groups[groups.length - 1]; if (g && p.sec - g[g.length - 1].sec <= 180) g.push(p); else groups.push([p]); }
+    const top = groups.map((g) => ({ sec: g[Math.floor(g.length / 2)].sec, n: new Set(g.map((p) => p.k)).size })).sort((a, b) => b.n - a.n || a.sec - b.sec).slice(0, 3).sort((a, b) => a.sec - b.sec);
+    const real = !dayIdx.length ? `Aún no hemos visto pasar el ${vehicle(r)} por aquí ningún día de ${days}.`
+      : top.length ? `Otros ${days} pasó hacia ${top.map((t) => `<b>${fmtClock(t.sec)}</b>${t.n > 1 ? ` (${t.n} días)` : ""}`).join(", ")}.`
+      : `En esta hora no lo hemos visto pasar otros ${days} (${dayIdx.length} día${dayIdx.length > 1 ? "s" : ""} con datos).`;
+    // Puntualidad: del propio poste si hay bastantes casos; si no, de toda la línea.
+    const own = o.punct.poste.length >= 12, pts = own ? o.punct.poste : o.punct.line;
+    let trust = "";
+    if (pts.length >= 8) {
+      const q = (a, f) => { const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(f * s.length))]; };
+      const errs = pts.map((p) => p[1]), hit = Math.round((100 * errs.filter((e) => Math.abs(e) <= 1).length) / errs.length), med = q(errs, 0.5);
+      trust = `Avanza ${own ? "aquí" : `en la ${esc(r.short)}`} acierta (±1 min) el <b>${hit} %</b>${Math.abs(med) >= 1 ? `; de normal el ${vehicle(r)} llega <b>${Math.abs(Math.round(med))} min ${med > 0 ? "más tarde" : "antes"}</b> de lo anunciado` : ""}.`;
+      const near = cur != null ? pts.filter((p) => Math.abs(p[0] - cur) <= Math.max(1, cur * 0.2)) : [];
+      if (near.length >= 5) {
+        const t = near.map((p) => p[0] + p[1]), a = Math.max(0, Math.round(q(t, 0.25))), b = Math.max(a, Math.round(q(t, 0.75)));
+        trust += ` Ahora dice <b>${cur} min</b>: cuenta con <b>${a === b ? a : `${a}–${b}`} min</b>.`;
+      }
+    } else trust = `Aún hay pocos datos para saber si Avanza acierta aquí.`;
+    $("stats-verdict").innerHTML = `<p>${real}</p><p>${trust}</p>`;
+    renderPunct($("punct-chart"), pts, cur);
+    $("punct-note").textContent = pts.length
+      ? `${pts.length} avisos de Avanza comparados con cuándo pasó el ${vehicle(r)}${own ? " en este poste" : ` en toda la línea ${r.short} (aquí aún hay pocos)`}. Verde: acertó (±1 min).`
+      : "";
   },
 
   onStopsClick(e) {
