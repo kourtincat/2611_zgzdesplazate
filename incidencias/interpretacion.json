@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
-  "updated": "2026-12-10T07:11:38+01:00",
+  "updated": "2026-12-14T07:15:00+01:00",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -19356,7 +19356,8 @@
             "Paseo de la Ribera": "Desde Camino Las Torres por Jorge Cocci hasta Compromiso de Caspe."
           }
         }
-      }
+      },
+      "hide": true
     }
   }
 }
