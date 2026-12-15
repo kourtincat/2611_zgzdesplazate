@@ -88,6 +88,18 @@ $("gps-no").onclick = async () => { pref.set("pw-welcomed", "1"); pref.set("pw-g
 // Mensajes del cargador mientras llegan la red y el mapa (en móvil con poca cobertura puede tardar).
 const bootMsg = (t) => { const el = document.getElementById("boot-msg"); if (el) el.textContent = t; };
 const slow = setTimeout(() => bootMsg("La conexión va lenta, ya casi está…"), 9000);
+// Sin WebGL (navegadores antiguos, equipos sin aceleración y el robot de Google) el mapa no puede arrancar. En vez de
+// dejar el cargador puesto para siempre, se enseña el resumen en HTML que ya trae cada página (server/seo.mjs).
+const hasWebGL = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+if (!hasWebGL()) {
+  clearTimeout(slow);
+  const brand = Object.assign(document.createElement("a"), { className: "static-brand", href: "/", textContent: "Desplázate Zaragoza" });
+  const note = Object.assign(document.createElement("p"), { className: "static-note", textContent: "El mapa y los tiempos en directo necesitan WebGL, que este navegador no tiene activado." });
+  document.body.replaceChildren(brand, ...document.querySelectorAll(".seo-summary"), note);
+  document.body.removeAttribute("data-view");
+  document.body.classList.add("static");
+  await new Promise(() => {}); // aquí termina: el resto de la app necesita el mapa
+}
 const net = await loadNetwork();
 bootMsg("Preparando el mapa…");
 const map = await createMap("map", net.bounds);

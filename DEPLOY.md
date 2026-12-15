@@ -62,7 +62,8 @@ Monta `/app/data` como volumen persistente y pon HTTPS por delante (en estas pla
 - Además lleva un resumen en HTML con enlaces, que los buscadores leen sin ejecutar JavaScript.
 - Páginas pensadas para búsquedas reales: `/como-llegar/<destino>` (25 destinos populares: qué líneas te dejan cerca y en qué poste), `/barrio/<barrio>` (15 barrios) y `/bizi/estacion/<nº>-<nombre>` (cada estación Bizi, con buses al lado).
 - `/sitemap.xml` incluye todo eso más las líneas, sus dos sentidos y todos los postes (unas 1.400 URLs).
-- Lo que elige cada usuario (trayecto, opción, dónde sube y baja, punto del mapa) va en `?parámetros` (`/ir?from=lat,lon&to=lat,lon&modo=bus&linea=35`): esas URLs llevan canonical a la página base y `/robots.txt` no las deja rastrear (`Disallow: /*?`), igual que `/api/`.
+- Lo que elige cada usuario (trayecto, opción, dónde sube y baja, punto del mapa) va en `?parámetros` (`/ir?from=lat,lon&to=lat,lon&modo=bus&linea=35`): esas URLs llevan canonical a la página base. `/robots.txt` no deja rastrear `/ir?`, `/cerca?` ni `/api/`; el resto de parámetros sí, para que los enlaces compartidos cuenten para su página canónica.
+- Sin WebGL (así rastrea Google) la app no arranca el mapa y deja a la vista ese resumen en HTML, en vez del cargador.
 - Pon `SITE_URL=https://tu-dominio.es` para que los enlaces canónicos usen tu dominio.
 
 ### Después de publicar

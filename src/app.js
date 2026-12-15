@@ -65,11 +65,12 @@ function enter(name, params, mode = "push") {
 //   «Línea 35 → Parque Goya · Desplázate Zaragoza | by kourtin». Igual en el servidor (server/seo.mjs).
 export const TITLE_SUFFIX = "Desplázate Zaragoza | by kourtin";
 export const withSuffix = (state) => (state ? `${state} · ${TITLE_SUFFIX}` : TITLE_SUFFIX);
+const HOME_STATE = "Buses en tiempo real, tranvía y Bizi"; // portada: lo que la gente busca, delante de la marca
 const INFO_SECTIONS = { "para-que": "Para qué sirve", privacidad: "Privacidad", sugerencias: "Buzón de sugerencias", "codigo-abierto": "Código abierto", "como-funciona": "Cómo calcula los tiempos", instalar: "Instalar en el móvil", datos: "Datos y créditos" };
 function pageState(name, p) {
   const net = app.net, code = (id) => net.stops[id]?.code;
-  if (name === "menu") return "";
-  if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; return `${s.code ? `Poste ${s.code} · ` : ""}${s.name}`; }
+  if (name === "menu") return HOME_STATE;
+  if (name === "poste" && net.stops[p.id]) { const s = net.stops[p.id]; if (s.tram) { const x = net.byStop[p.id][0]; return `Tranvía ${s.name} → ${x.route.dirs[x.dirIdx].headsign}`; } return `${s.code ? `Poste ${s.code} · ` : ""}${s.name}`; }
   if (name === "route" && net.byId[p.routeId]) {
     const r = net.byId[p.routeId], d = r.dirs[p.dirIdx || 0], line = `${r.tram ? "Tranvía" : `Línea ${r.short}`} → ${d.headsign}`;
     if (p.board == null) return line;
@@ -164,7 +165,8 @@ export function toUrl(name, p = {}) {
   const net = app.net;
   if (name === "poste") {
     const st = net.stops[p.id];
-    return st?.code ? `/poste/${st.code}/${slug(st.name)}` : `/parada/${encodeURIComponent(p.id)}/${slug(st?.name || "")}`;
+    // Algunas paradas de tranvía comparten número con un poste de bus: /poste/ es siempre el del bus.
+    return st?.code && net.byCode[st.code] === p.id ? `/poste/${st.code}/${slug(st.name)}` : `/parada/${encodeURIComponent(p.id)}/${slug(st?.name || "")}`;
   }
   if (name === "route") {
     const r = net.byId[p.routeId], dirIdx = p.dirIdx || 0, d = r.dirs[dirIdx];

@@ -86,8 +86,8 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 .welcome-step { max-width: 420px; text-align: center; display: flex; flex-direction: column; gap: 14px; align-items: center; }
 .welcome-step[hidden] { display: none; }
 .nw { white-space: nowrap; }
-.welcome-step h1, .welcome-step p { text-wrap: balance; }
-.welcome-step h1 { font-size: 30px; line-height: 1.05; font-weight: 900; letter-spacing: -.8px; margin: 0; }
+.welcome-step h2, .welcome-step p { text-wrap: balance; }
+.welcome-step h2 { font-size: 30px; line-height: 1.05; font-weight: 900; letter-spacing: -.8px; margin: 0; }
 .welcome-step p { color: var(--soft); margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
 .welcome-step .label { margin: 0; }
 .hero { width: 240px; }
@@ -167,7 +167,7 @@ body:not([data-view="welcome"]) #welcome { display: none; }
 @media (max-height: 820px) {
   .wl-wrap { gap: 10px; }
   .welcome-step { gap: 10px; }
-  .welcome-step h1 { font-size: 26px; }
+  .welcome-step h2 { font-size: 26px; }
   .welcome-step p { font-size: 15px; margin-bottom: 4px; }
   #welcome[data-stage="social"] #wl-logo { height: 104px; }
   #welcome[data-stage="social"] #wl-logo svg { --z: .64; transform: scale(.64); }
@@ -678,6 +678,15 @@ body[data-view="welcome"] .wait-bar { display: none; }
 .seo-summary h1 { font-size: 16px; color: var(--ink); margin: 0 0 6px; }
 .seo-summary h2 { font-size: 13px; margin: 8px 0 4px; }
 .seo-summary a { color: var(--soft); }
+/* Sin WebGL no hay mapa: la página se queda en su versión de lectura (también es la que ven los buscadores). */
+html:has(body.static), body.static { height: auto; overflow: auto; position: static; }
+body.static { max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; user-select: text; }
+.static-brand { font-weight: 900; font-size: 20px; color: var(--ink); text-decoration: none; }
+.static .seo-summary { font-size: 16px; line-height: 1.6; max-height: none; overflow: visible; color: var(--soft); }
+.static .seo-summary h1 { font-size: 28px; line-height: 1.15; margin: 18px 0 10px; }
+.static .seo-summary h2 { font-size: 19px; margin: 22px 0 6px; color: var(--ink); }
+.static .seo-summary a { color: var(--ink); text-decoration: underline; }
+.static-note { font-size: 13px; color: var(--mute); margin-top: 28px; }
 
 .adj { font-family: var(--mono); font-size: 11px; color: var(--mute); margin-left: 4px; }
 
