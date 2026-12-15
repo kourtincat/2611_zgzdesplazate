@@ -1,6 +1,6 @@
 {
   "license": "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/deed.es) · cita «Desplázate Zaragoza (kourtin)»",
-  "updated": "2026-12-14T07:15:00+01:00",
+  "updated": "2026-12-15T08:15:00+01:00",
   "items": {
     "https://zaragoza.avanzagrupo.com/obras-coso-apertura-san-vicente-de-paul-y-cierre-de-don-jaime/": {
       "until": null,
@@ -17837,15 +17837,135 @@
     },
     "https://zaragoza.avanzagrupo.com/manifestaciones-y-eventos-diciembre-2026/": {
       "lines": {
+        "21": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "22": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (10:00 cross y 11:30 cabezudos, Las Fuentes)."
+        },
+        "23": {
+          "from": "2026-12-20",
+          "until": "2026-12-24",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro) y jueves 24 (17:00, cabalgata de San José)."
+        },
+        "29": {
+          "from": "2026-12-15",
+          "until": "2026-12-27",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz), domingo 20 (19:00, paseo en moto por el centro) y domingo 27 (17:30, pasacalles en Parque Goya)."
+        },
+        "30": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (10:00 cross y 11:30 cabezudos, Las Fuentes)."
+        },
         "32": {
           "from": "2026-12-11",
           "until": "2026-12-20",
           "summary": "Posibles desvíos puntuales por actos: viernes 11 (desde las 15:30, rodaje en Don Jaime), martes 15 (18:00, Taxiluz por Don Jaime) y domingo 20 (19:00, paseo en moto por el centro)."
         },
+        "33": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "34": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
         "35": {
           "from": "2026-12-11",
           "until": "2026-12-27",
           "summary": "Posibles desvíos puntuales por actos: viernes 11 (desde las 15:30, rodaje en Don Jaime), martes 15 (18:00, Taxiluz por Don Jaime) y domingo 27 (17:30, pasacalles en Parque Goya)."
+        },
+        "36": {
+          "from": "2026-12-15",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz), domingo 20 (12:00, cabezudos en Valdefierro) y domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "38": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (12:00, cabezudos en Valdefierro)."
+        },
+        "39": {
+          "from": "2026-12-24",
+          "until": "2026-12-24",
+          "summary": "Posibles desvíos puntuales por actos: jueves 24 (17:00, cabalgata de San José)."
+        },
+        "40": {
+          "from": "2026-12-24",
+          "until": "2026-12-24",
+          "summary": "Posibles desvíos puntuales por actos: jueves 24 (17:00, cabalgata de San José)."
+        },
+        "42": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "43": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "44": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (10:00 cross y 11:30 cabezudos, Las Fuentes)."
+        },
+        "50": {
+          "from": "2026-12-15",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz) y domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "51": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "52": {
+          "from": "2026-12-20",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "54": {
+          "from": "2026-12-19",
+          "until": "2026-12-19",
+          "summary": "Posibles desvíos puntuales por actos: sábado 19 (17:30, pasacalles en Arcosur)."
+        },
+        "59": {
+          "from": "2026-12-19",
+          "until": "2026-12-19",
+          "summary": "Posibles desvíos puntuales por actos: sábado 19 (17:30, pasacalles en Arcosur)."
+        },
+        "60": {
+          "from": "2026-12-15",
+          "until": "2026-12-15",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz)."
+        },
+        "Ci1": {
+          "from": "2026-12-15",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz) y domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "Ci2": {
+          "from": "2026-12-15",
+          "until": "2026-12-20",
+          "summary": "Posibles desvíos puntuales por actos: martes 15(18:00, Taxiluz) y domingo 20 (19:00, paseo en moto por el centro)."
+        },
+        "Ci3": {
+          "from": "2026-12-20",
+          "until": "2026-12-24",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (10:00 cross y 11:30 cabezudos, Las Fuentes), domingo 20 (19:00, paseo en moto por el centro) y jueves 24 (17:00, cabalgata de San José)."
+        },
+        "Ci4": {
+          "from": "2026-12-20",
+          "until": "2026-12-24",
+          "summary": "Posibles desvíos puntuales por actos: domingo 20 (10:00 cross y 11:30 cabezudos, Las Fuentes), domingo 20 (19:00, paseo en moto por el centro) y jueves 24 (17:00, cabalgata de San José)."
         }
       }
     },
