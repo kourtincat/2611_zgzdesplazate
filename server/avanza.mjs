@@ -37,8 +37,11 @@ const toMin = (txt) => { const m = txt.match(/(\d+)\s*min/i); return m ? +m[1] :
 
 export function parsePasobus(html) {
   const rows = [];
-  for (const tr of html.match(/<tr>[\s\S]*?<\/tr>/g) || []) {
-    const cells = [...tr.matchAll(/<td class="digital"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
+  // Dos formatos vistos: <tr><td class="digital">… (hasta 12/2026) y <tr class="digital"><td>… (desde 25/12/2026).
+  // Se saltan la cabecera (class="titDigital") y «Sin estimacion» (colspan, una sola celda).
+  for (const tr of html.match(/<tr[\s>][\s\S]*?<\/tr>/g) || []) {
+    if (/titDigital/.test(tr.slice(0, tr.indexOf(">")))) continue;
+    const cells = [...tr.matchAll(/<td(?:\s[^>]*)?>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
     if (cells.length < 3 || !cells[0]) continue;
     rows.push({ line: cells[0].toUpperCase(), dest: cells[1], min: toMin(cells[2]), raw: cells[2].replace(/\.$/, "") });
   }
@@ -79,6 +82,8 @@ function linePage(linea, sentido) {
     const nonce = html.match(/avz_bus_ajax_nonce" value="([^"]+)/)?.[1];
     const label = strip(html.match(/<option value="\s*-?\d+" selected\s*>([^<]*)/)?.[1] || "");
     const stops = [...html.matchAll(/class="container-stop" value="(\d+)">\s*<div class="stopName">([^<]*)/g)].map(([, p, n]) => ({ poste: +p, name: strip(n) }));
+    // Sin nonce (p. ej. su cortafuegos responde 403 a la IP del servidor) no se guarda en caché: se reintenta la próxima vez.
+    if (!res.ok || !nonce) throw new Error(`Página de línea no disponible (HTTP ${res.status})`);
     return { nonce, label, stops };
   });
 }
@@ -107,7 +112,18 @@ export async function scanLine(linea, gtfsPostes) {
     const pages = await Promise.all([-1, -2].map((s) => linePage(linea, s).then((p) => ({ ...p, sentido: s })).catch(() => null)));
     const page = pages.filter((p) => p?.stops.length)
       .sort((a, b) => b.stops.filter((s) => want.has(s.poste)).length - a.stops.filter((s) => want.has(s.poste)).length)[0];
-    if (!page?.nonce) throw new Error("No se pudo leer la línea en Avanza");
+    // Web de la línea no disponible (desde 12/2026 su cortafuegos bloquea la IP del servidor): se revisa igual,
+    // poste a poste por el pasobus, con los postes GTFS que manda el cliente. No cuenta como caída de Avanza.
+    if (!page?.nonce) {
+      const want = [...new Set(gtfsPostes)].slice(0, 80);
+      if (!want.length) throw new Error("No se pudo leer la línea en Avanza");
+      const stops = await pool(want, 5, async (p) => {
+        const r = await poste(p);
+        return { poste: p, name: "", rows: r.rows.filter((x) => x.line === linea.toUpperCase()), fallback: true, ok: r.ok };
+      });
+      if (!stops.some((s) => s.ok)) throw new Error("No se pudo leer la línea en Avanza");
+      return { ok: true, linea, sentido: null, label: "", at: Date.now(), stops, via: "pasobus" };
+    }
     const stops = await pool(page.stops, 5, async (s) => {
       try { return { ...s, rows: (await tiempos(s.poste, page.sentido, page.nonce)).filter((r) => r.line === linea.toUpperCase()) }; }
       catch { const r = await poste(s.poste); return { ...s, rows: r.rows.filter((x) => x.line === linea.toUpperCase()), fallback: true }; }

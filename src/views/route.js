@@ -330,9 +330,10 @@ export default {
     try {
       const res = await (await fetch(`/api/scan?linea=${encodeURIComponent(r.short)}&postes=${d.stops.map((id) => app.net.stops[id].code).join(",")}`)).json();
       if (!this.alive(r, d)) return;
-      if (!res.ok) { this.health = { up: false }; toast("Avanza no responde ahora mismo"); }
+      // Un fallo de la revisión no marca Avanza como caída: eso lo decide la consulta a tu poste (poll), que va aparte.
+      if (!res.ok) toast("No se pudo revisar la línea ahora mismo");
       this.scan_ = res.ok ? { ...res, at: Date.now() - (res.age || 0) } : null;
-    } catch { this.health = { up: false }; }
+    } catch { /* sin revisión: quedan la consulta al poste y el horario */ }
     this.frame();
   },
 
