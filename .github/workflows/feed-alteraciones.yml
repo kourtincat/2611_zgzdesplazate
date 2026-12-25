@@ -1,0 +1,43 @@
+# Espejo del RSS «Alteraciones del servicio» de Avanza.
+# Desde 25/12/2026 la web de Avanza responde 403 a la IP del servidor (Hetzner), así que el servidor no puede leer
+# el feed directamente. Este workflow lo descarga cada 20 min y lo deja en la rama `feed` (un solo commit que se
+# reescribe, sin ensuciar main). server/alerts.mjs lo lee de raw.githubusercontent.com si el feed directo falla.
+name: Espejo del feed de alteraciones
+
+on:
+  schedule:
+    - cron: "*/20 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: feed-alteraciones
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el feed
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          FEED="https://zaragoza.avanzagrupo.com/category/alteraciones-del-servicio/feed/"
+          UA="Mozilla/5.0 (ZGZ Desplazate)"
+          curl -fsS -m 30 --retry 3 --retry-delay 5 -A "$UA" -H "Accept: application/rss+xml" "$FEED" -o out/alteraciones-1.xml
+          curl -fsS -m 30 --retry 3 --retry-delay 5 -A "$UA" -H "Accept: application/rss+xml" "$FEED?paged=2" -o out/alteraciones-2.xml || rm -f out/alteraciones-2.xml
+          grep -q "<item>" out/alteraciones-1.xml
+          date -u +%Y-%m-%dT%H:%M:%SZ > out/updated.txt
+      - name: Publicar en la rama feed
+        run: |
+          set -euo pipefail
+          cd out
+          git init -q -b feed
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Feed de alteraciones $(cat updated.txt)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" feed

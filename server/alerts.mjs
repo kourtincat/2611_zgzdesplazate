@@ -54,10 +54,24 @@ export function endOf(s, pub) {
   return best;
 }
 
-async function page(n) {
-  const res = await fetch(FEED + (n > 1 ? `?paged=${n}` : ""), { headers: { "User-Agent": "Mozilla/5.0 (ZGZ Desplazate)", Accept: "application/rss+xml" }, signal: AbortSignal.timeout(25000) });
+// Espejo del feed en la rama `feed` (.github/workflows/feed-alteraciones.yml, cada 20 min): desde 25/12/2026 la web de
+// Avanza responde 403 a la IP del servidor. Se prueba primero el feed directo y, si falla, el espejo.
+const MIRROR = process.env.FEED_MIRROR_URL ?? "https://raw.githubusercontent.com/kourtincat/2611_zgzdesplazate/feed/alteraciones-";
+async function get(url, accept) {
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0 (ZGZ Desplazate)", Accept: accept }, signal: AbortSignal.timeout(25000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.text()).split("<item>").slice(1);
+  const t = await res.text();
+  if (!t.includes("<item>")) throw new Error("feed sin entradas");
+  return t.split("<item>").slice(1);
+}
+let direct = true; // si el directo falla, se va al espejo y se reintenta el directo cada hora
+let directRetry = 0;
+async function page(n) {
+  if (direct || Date.now() > directRetry) {
+    try { const r = await get(FEED + (n > 1 ? `?paged=${n}` : ""), "application/rss+xml"); direct = true; return r; }
+    catch (e) { if (!MIRROR) throw e; direct = false; directRetry = Date.now() + 3600e3; }
+  }
+  return get(`${MIRROR}${n}.xml`, "application/xml");
 }
 
 // Avisos del RSS sin filtrar por vigencia (también para scripts/incidencias.mjs).
