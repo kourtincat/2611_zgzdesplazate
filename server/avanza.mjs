@@ -67,7 +67,10 @@ export function poste(p) {
     try {
       const res = await fetch(PASOBUS + p, { headers: UA, signal: AbortSignal.timeout(8000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const rows = parsePasobus(new TextDecoder("iso-8859-1").decode(await res.arrayBuffer()));
+      // Desde 25/12/2026 la página va en UTF-8 (antes ISO-8859-1): UTF-8 estricto y, si no lo es, latin1.
+      const buf = await res.arrayBuffer();
+      let html; try { html = new TextDecoder("utf-8", { fatal: true }).decode(buf); } catch { html = new TextDecoder("iso-8859-1").decode(buf); }
+      const rows = parsePasobus(html);
       ok(p, rows);
       return { poste: p, at: Date.now(), ok: true, rows };
     } catch (e) { fail(e, p); return { poste: p, at: Date.now(), ok: false, rows: [], error: String(e.message || e) }; }
