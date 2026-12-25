@@ -99,11 +99,11 @@ export default {
     const net = app.net, id = this.id, st = net.stops[id], to = { p: k.p, label: placeLabel(net, k.p) };
     const opts = plan(net, st.p, to.p).options;
     for (const o of opts) {
-      const l = o.legs[0], here = net.byStop[id].find((x) => x.route === l.route && x.dirIdx === l.dirIdx && x.idx < l.to);
-      if (here) return go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: here.idx, dest: l.to, to });
+      const l = o.legs[0], here = net.byStop[id].find((x) => x.route === l.route && x.dirIdx === l.dirIdx && x.idx === l.fromIdx);
+      if (here) return go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: here.idx, dest: l.toIdx, to });
     }
     const l = opts[0]?.legs[0];
-    if (l) return go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.from, dest: l.to, to });
+    if (l) return go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.fromIdx, dest: l.toIdx, to });
     go("plan", { origin: { p: st.p, label: posteLabel(net, id) + " · " + st.name }, dest: to });
   },
 };

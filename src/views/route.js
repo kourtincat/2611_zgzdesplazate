@@ -10,6 +10,7 @@ import { renderStops, renderPunct } from "../diagram.js";
 import { fetchLive, fetchObserved, fetchHabits, passesAt, tentative, mergeHabits, liveSignals } from "../crowd.js";
 import { trip, startGps, checkIn, board, endRide, cancelCheckin } from "../trip.js";
 import { haversine } from "../geo.js";
+import { stopInfo, legPath, isProv } from "../alterations.js";
 import { connChips } from "./explore.js";
 import { PLACES, DISTRICTS } from "../places.js";
 import { ic } from "../icons.js";
@@ -255,6 +256,7 @@ export default {
 
   setBoard(i) {
     if (trip.ride) return toast("Tienes un viaje en curso");
+    if (i != null && this.cutStops()[i]) return toast("Esta parada no tiene servicio por un desvío");
     // Desde la exploración de la línea: nueva entrada en el historial (atrás vuelve a la lista donde estaba)
     // y el panel sube arriba para ver el poste y completar el viaje.
     const fromExplore = this.board == null;
@@ -281,7 +283,8 @@ export default {
     return this.board != null && (this.rideHere() || (!!lb && lb.routeId === this.route.id && lb.dir === d.dir && lb.stopId === d.stops[this.board]));
   },
   setDest(i) {
-    this.dest = i; this.open = null;
+    if (i != null && this.cutStops()[i]) return toast("Esta parada no tiene servicio por un desvío");
+    this.dest = i; this.open = null; this.destProv = null;
     setBoardedDest(i != null ? this.dir().stops[i] : null);
     if (this.rideHere()) trip.ride.dest = i;
     app.params.dest = i;
@@ -440,7 +443,13 @@ export default {
     ts.hidden = false;
     // Sin destino: buscador «¿A dónde vas?» (caja aparte del resumen, que se repinta, para no perder lo escrito).
     $("to-search").hidden = this.dest != null || !!this.to || !this.canPickGo();
-    if (this.dest == null) ts.innerHTML = `<p class="jr-hint">¿Dónde bajas? Escribe a dónde vas, toca una parada del recorrido o un punto del mapa y «Quiero ir aquí».</p>`;
+    const pv = this.dest == null && this.destProv && this.toPlan?.mine ? this.toPlan.mine : null;
+    if (pv) { // bajas en una parada provisional del desvío: tiempos del planificador (ya cuentan el rodeo)
+      const l = pv.legs[0], walkEnd = walkSec(pv.endWalk ?? 0), arrive = wait != null ? nowSec + wait + l.ride + walkEnd : null;
+      ts.innerHTML = `<div class="jr-row"><span class="jr-main"><span class="tag">DÓNDE BAJAS</span><b>${esc(this.destProv.name)}</b>
+          <span class="meta">Parada provisional del desvío · ${l.n} parada${l.n > 1 ? "s" : ""} · ≈ ${Math.max(1, Math.round(l.ride / 60))} min en ${vehicle(r)}${walkEnd ? ` + ${walkMin(pv.endWalk)} a pie` : ""}</span></span>
+        <span class="jr-arr"><b>${arrive != null ? `~${fmtClock(arrive)}` : "—"}</b><small>${walkEnd ? "en tu destino" : "llegada"}</small></span></div>`;
+    } else if (this.dest == null) ts.innerHTML = `<p class="jr-hint">¿Dónde bajas? Escribe a dónde vas, toca una parada del recorrido o un punto del mapa y «Quiero ir aquí».</p>`;
     else {
       const f = pollNext?.calibrated && !pollNext.atHead ? pollNext.f : 1;
       const ride = (d.offsets[this.dest] - d.offsets[u]) * f, stops = this.dest - u, destId = d.stops[this.dest];
@@ -557,12 +566,13 @@ export default {
     if (!this.to || this.board == null) return;
     const net = app.net, r = this.route, d = this.dir(), from = net.stops[d.stops[this.board]].p;
     const opts = plan(net, from, this.to.p).options;
-    const mine = opts.find((o) => o.legs[0].route === r && o.legs[0].dirIdx === this.dirIdx && o.legs[0].to > this.board) || null;
+    const mine = opts.find((o) => { const l = o.legs[0]; return l.route === r && l.dirIdx === this.dirIdx && (l.toIdx == null || l.toIdx > this.board); }) || null;
     let dest = null, endWalk = null;
-    if (mine) { dest = mine.legs[0].to; endWalk = mine.endWalk; }
-    else { // el planificador prefiere otras líneas: aun así, la parada de esta línea más cercana al destino
-      let bd = Infinity;
-      for (let j = this.board + 1; j < d.stops.length; j++) { const x = haversine(net.stops[d.stops[j]].p, this.to.p); if (x < bd) { bd = x; dest = j; } }
+    this.destProv = null; // bajada en una parada provisional del desvío (no está en el recorrido de siempre)
+    if (mine) { const l = mine.legs[0]; dest = l.toIdx; endWalk = mine.endWalk; if (dest == null) this.destProv = stopInfo(net, l.toId); }
+    else { // el planificador prefiere otras líneas: aun así, la parada de esta línea más cercana al destino (con servicio)
+      let bd = Infinity; const cut = this.cutStops();
+      for (let j = this.board + 1; j < d.stops.length; j++) { if (cut[j]) continue; const x = haversine(net.stops[d.stops[j]].p, this.to.p); if (x < bd) { bd = x; dest = j; } }
       if (bd > 900) dest = null; else endWalk = bd;
     }
     this.dest = dest;
@@ -581,25 +591,23 @@ export default {
     if (box.hidden || !t) { setData(app.map, "plan"); return; }
     // Mapa: (transbordo) + tramo a pie hasta el destino.
     const feats = [];
-    let last = this.dest != null ? net.stops[d.stops[this.dest]].p : null;
+    let last = this.dest != null ? net.stops[d.stops[this.dest]].p : this.destProv?.p || null;
     if (t.second) {
-      const l = t.second, d2 = l.route.dirs[l.dirIdx], g = d2.real, pts = [];
-      feats.push(line([last, net.stops[d2.stops[l.from]].p], { kind: "walk" }));
-      for (let a = d2.along[l.from]; a < d2.along[l.to]; a += 25) pts.push(g.at(a));
-      pts.push(g.at(d2.along[l.to]));
-      feats.push(line(pts, { kind: "ride", color: l.route.color }));
-      last = net.stops[d2.stops[l.to]].p;
+      const l = t.second, d2 = l.route.dirs[l.dirIdx];
+      feats.push(line([last, stopInfo(net, l.fromId).p], { kind: "walk" }));
+      feats.push(line(legPath(l.seq, l.from, l.to, d2.real), { kind: "ride", color: l.route.color }));
+      last = stopInfo(net, l.toId).p;
     }
     if (last) feats.push(line([last, this.to.p], { kind: "walk" }));
     setData(app.map, "plan", fc(feats));
     // Panel: cómo llegas con esta línea y alternativas desde tu poste.
     const r = this.route, boardId = d.stops[this.board];
-    const destName = this.dest != null ? esc(net.stops[d.stops[this.dest]].name) : "";
+    const destName = this.dest != null ? esc(net.stops[d.stops[this.dest]].name) : this.destProv ? `${esc(this.destProv.name)}</b> (parada provisional del desvío)<b>` : "";
     let how;
     if (t.second) {
-      const l = t.second, d2 = l.route.dirs[l.dirIdx];
-      how = `Bajas en <b>${destName}</b>, coges la ${badge(l.route, "xs")} hasta <b>${esc(net.stops[d2.stops[l.to]].name)}</b> y andas ${walkMin(t.endWalk)} min · ≈ ${Math.round(t.mine.total / 60)} min en total`;
-    } else if (this.dest != null) how = `Bajas en <b>${destName}</b> y andas ${walkMin(t.endWalk)} min (${Math.round(t.endWalk / 10) * 10} m)`;
+      const l = t.second;
+      how = `Bajas en <b>${destName}</b>, coges la ${badge(l.route, "xs")} hasta <b>${esc(stopInfo(net, l.toId).name)}</b> y andas ${walkMin(t.endWalk)} min · ≈ ${Math.round(t.mine.total / 60)} min en total`;
+    } else if (this.dest != null || this.destProv) how = `Bajas en <b>${destName}</b> y andas ${walkMin(t.endWalk)} min (${Math.round(t.endWalk / 10) * 10} m)`;
     else how = `La ${esc(r.short)} no te acerca a ese punto desde aquí${this.onBoardHere() ? "" : ": mira las alternativas"}.`;
     const alts = this.onBoardHere() ? [] : t.opts.filter((o) => o !== t.mine).slice(0, 3);
     const best = t.mine?.total ?? t.opts[0]?.total ?? Infinity, walkBetter = walkSec(t.direct) <= best;
@@ -607,7 +615,7 @@ export default {
       const i = t.opts.indexOf(o), l0 = o.legs[0], off = l0.fromStop !== boardId;
       return `<button class="alt-row" data-alt="${i}"><span class="alt-legs">${o.legs.map((l, k) => `${k ? "<small>⇄</small>" : ""}${badge(l.route, "xs")}`).join("")}</span>
         <span class="alt-main"><b>≈ ${Math.round(o.total / 60)} min · llegas ~${fmtClock(o.arrive)}</b>
-        <small>${o.legs.length > 1 ? "1 transbordo" : "directo"}${off ? ` · desde ${esc(net.stops[l0.fromStop].name)} (${Math.round(l0.walk)} m)` : " · desde tu poste"}</small></span><span aria-hidden="true">›</span></button>`;
+        <small>${o.legs.length > 1 ? "1 transbordo" : "directo"}${off ? ` · desde ${esc(stopInfo(net, l0.fromStop).name)} (${Math.round(l0.walk)} m)` : " · desde tu poste"}</small></span><span aria-hidden="true">›</span></button>`;
     };
     box.innerHTML = `<div class="to-head"><span class="od-dot dest">B</span><span class="to-main"><small>Vas a</small><b>${esc(this.to.label)}</b></span>
         <button class="link-btn" data-to="clear">Quitar</button></div>
@@ -657,7 +665,7 @@ export default {
     const a = e.target.closest("[data-alt]");
     if (!a) return;
     const o = this.toPlan.opts[+a.dataset.alt], l = o.legs[0];
-    go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.from, dest: l.to, to: this.to });
+    go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.fromIdx, dest: l.toIdx, to: this.to });
   },
 
   // ---------- «Estoy esperando» y «He subido» ----------

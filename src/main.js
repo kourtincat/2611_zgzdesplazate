@@ -8,6 +8,7 @@ import { trip, startGps, unlock, endRide } from "./trip.js";
 import { haversine } from "./geo.js";
 import { wait, remaining, fmtCount, resumeWait } from "./wait.js";
 import { onBiziClick } from "./bizi.js";
+import { loadAlterations } from "./alterations.js";
 import { ic } from "./icons.js";
 import { logoSvg, LOGO } from "./logo.js";
 import "@fontsource/inter-tight/latin-500.css";
@@ -256,6 +257,12 @@ if ("serviceWorker" in navigator && isSecureContext) {
 
 // ---------- Arranque ----------
 markReady();
+// Desvíos en vigor para planificar (paradas suprimidas y provisionales). Si llegan con una línea ya abierta hacia
+// un destino, se recalcula dónde bajas.
+loadAlterations(app.net).then((fresh) => {
+  const v = app.view;
+  if (fresh && v?.name === "route" && v.to && v.board != null) { v.computeTo(); v.redraw(); }
+});
 if (pref.get("pw-welcomed") || deepLink) {
   start();
   if (pref.get("pw-gps") === "1" || trip.unlocked) startGps();

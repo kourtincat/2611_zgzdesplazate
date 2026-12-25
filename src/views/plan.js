@@ -9,6 +9,7 @@ import { setPlaces, showLayers } from "../map.js";
 import { showBizi, biziTrip, withBikeRoute, loadBizi, biziClass, biziState, BIZI, OK } from "../bizi.js";
 import { setBizi } from "../map.js";
 import { haversine } from "../geo.js";
+import { loadAlterations, stopInfo, legPath, isProv } from "../alterations.js";
 
 const WALK = 1.2, DETOUR = 1.3;
 const walkMin = (d) => Math.max(1, Math.round((d * DETOUR) / WALK / 60));
@@ -139,6 +140,8 @@ export default {
 
   renderResults() {
     const p = app.params, net = app.net;
+    // Desvíos en vigor: si llegan (o se renuevan) después, se vuelve a calcular con ellos.
+    loadAlterations(net).then((fresh) => { if (fresh && app.view === this && app.params === p) this.render(); });
     const res = plan(net, p.origin.p, p.dest.p);
     this.options = res.options;
     const dist = haversine(p.origin.p, p.dest.p);
@@ -171,7 +174,7 @@ export default {
   optCard(o, i) {
     return `<div class="opt" data-opt="${i}" role="button" tabindex="0">
       <div class="opt-head"><b>≈ ${Math.round(o.total / 60)} min</b><span class="meta">llegas ~${fmtClock(o.arrive)} · ${o.legs.length > 1 ? "1 transbordo" : "directo"}</span></div>
-      <div class="opt-legs">🚶 ${walkMin(o.legs[0].walk)}' ${o.legs.map((l, k) => `${k ? `<span class="xfer">⇄ ${walkMin(l.walk)}'</span>` : ""}<span class="leg">${badge(l.route, "xs")}<small>${l.to - l.from} par.</small></span>`).join(" ")} 🚶 ${walkMin(o.endWalk)}'</div>
+      <div class="opt-legs">🚶 ${walkMin(o.legs[0].walk)}' ${o.legs.map((l, k) => `${k ? `<span class="xfer">⇄ ${walkMin(l.walk)}'</span>` : ""}<span class="leg">${badge(l.route, "xs")}<small>${l.n} par.</small></span>`).join(" ")} 🚶 ${walkMin(o.endWalk)}'</div>
       <div class="opt-foot"><button class="opt-go" data-opt="${i}">Iniciar →</button></div>
     </div>`;
   },
@@ -272,22 +275,27 @@ export default {
   renderDetail(chips) {
     const o = this.options[this.sel], net = app.net, p = app.params;
     this.drawOption(o);
-    const steps = [`<li class="st-walk">🚶 Anda ${walkMin(o.legs[0].walk)} min (${Math.round(o.legs[0].walk * DETOUR)} m) hasta <b>${esc(net.stops[o.legs[0].fromStop].name)}</b></li>`];
+    const name = (id) => esc(stopInfo(net, id).name);
+    const where = (l, id, pos) => (isProv(l.seq, pos) ? "parada provisional" : posteLabel(net, id));
+    const steps = [`<li class="st-walk">🚶 Anda ${walkMin(o.legs[0].walk)} min (${Math.round(o.legs[0].walk * DETOUR)} m) hasta <b>${name(o.legs[0].fromStop)}</b></li>`];
     o.legs.forEach((l, k) => {
-      const d = l.route.dirs[l.dirIdx], a = d.stops[l.from], b = d.stops[l.to];
-      if (k) steps.push(`<li class="st-walk">⇄ Transbordo: anda ${walkMin(l.walk)} min hasta <b>${esc(net.stops[a].name)}</b></li>`);
+      const d = l.route.dirs[l.dirIdx], a = l.fromId, b = l.toId;
+      if (k) steps.push(`<li class="st-walk">⇄ Transbordo: anda ${walkMin(l.walk)} min hasta <b>${name(a)}</b></li>`);
+      // Desvío en vigor en este tramo: se cuenta, y las paradas provisionales se nombran como tales.
+      const detour = l.seq.detours.some((v) => (l.fromIdx ?? v.i) <= v.i && (l.toIdx ?? v.k) >= v.k) || isProv(l.seq, l.from) || isProv(l.seq, l.to);
       steps.push(`<li class="st-ride" style="--c:${l.route.color}">
         <div>${badge(l.route)} <b>hacia ${esc(d.headsign)}</b></div>
-        <div class="meta">Subes en <b>${esc(net.stops[a].name)}</b> (${posteLabel(net, a)}) · espera ${k ? "aprox." : ""} <span id="wait-${k}">~${Math.round(l.wait / 60)} min</span></div>
-        <div class="meta">${l.to - l.from} paradas · ≈ ${Math.max(1, Math.round((d.offsets[l.to] - d.offsets[l.from]) / 60))} min · bajas en <b>${esc(net.stops[b].name)}</b></div>
+        <div class="meta">Subes en <b>${name(a)}</b> (${where(l, a, l.from)}) · espera ${k ? "aprox." : ""} <span id="wait-${k}">~${Math.round(l.wait / 60)} min</span></div>
+        <div class="meta">${l.n} paradas · ≈ ${Math.max(1, Math.round(l.ride / 60))} min · bajas en <b>${name(b)}</b>${isProv(l.seq, l.to) ? " (parada provisional)" : ""}</div>
+        ${detour ? `<div class="meta warn">Va desviado: ${esc(l.seq.notes[0] || "desvío en vigor")}</div>` : ""}
         <button class="pill" data-live="${k}">Seguir este ${l.route.tram ? "tranvía" : "bus"} en directo</button></li>`);
     });
     steps.push(`<li class="st-walk">🚶 Anda ${walkMin(o.endWalk)} min hasta <b>${esc(p.dest.label)}</b></li>`);
     $("sheet-body").innerHTML = `${chips}<button class="link-btn" data-back-opts>← Todas las opciones</button>
       <h3 class="step-title">≈ ${Math.round(o.total / 60)} min · llegas ~${fmtClock(o.arrive)}</h3><ol class="itinerary">${steps.join("")}</ol>`;
     // Primer bus: tiempo real de Avanza en el poste de subida.
-    const l0 = o.legs[0], st = net.stops[l0.route.dirs[l0.dirIdx].stops[l0.from]];
-    if (l0.route.live) arrivals(st.code).then((r) => {
+    const l0 = o.legs[0], st = stopInfo(net, l0.fromId);
+    if (l0.route.live && st.code) arrivals(st.code).then((r) => {
       const mins = (r.rows || []).filter((x) => x.line === l0.route.short.toUpperCase()).map((x) => x.min).filter((m) => m !== null).sort((a, b) => a - b);
       const el = $("wait-0"); if (el && mins.length) el.innerHTML = `<b class="live">Avanza: ${mins.slice(0, 2).map((m) => (m === 0 ? "YA" : m + "'")).join(" · ")}</b>`;
     });
@@ -298,19 +306,15 @@ export default {
     let prev = p.origin.p;
     for (const l of o.legs) {
       const d = l.route.dirs[l.dirIdx], g = app.flat ? d.flat : d.real;
-      feats.push(line([prev, net.stops[d.stops[l.from]].p], { kind: "walk" }));
-      const pts = [];
-      for (let a = d.along[l.from]; a < d.along[l.to]; a += 25) pts.push(g.at(a));
-      pts.push(g.at(d.along[l.to]));
-      feats.push(line(pts, { kind: "ride", color: l.route.color }));
-      prev = net.stops[d.stops[l.to]].p;
+      feats.push(line([prev, stopInfo(net, l.fromId).p], { kind: "walk" }));
+      feats.push(line(legPath(l.seq, l.from, l.to, g), { kind: "ride", color: l.route.color }));
+      prev = stopInfo(net, l.toId).p;
     }
     feats.push(line([prev, p.dest.p], { kind: "walk" }));
     setData(app.map, "plan", fc(feats));
     // Encuadre del recorrido entero (no sólo origen y destino): el bus puede dar un rodeo fuera de esa caja.
     fitPoints(feats.flatMap((x) => x.geometry.coordinates));
-    setPostes(app.map, o.legs.flatMap((l) => { const d = l.route.dirs[l.dirIdx]; return [d.stops[l.from], d.stops[l.to]]; })
-      .map((id) => ({ id, p: net.stops[id].p, label: net.stops[id].name })));
+    setPostes(app.map, o.legs.flatMap((l) => [l.fromId, l.toId]).map((id) => ({ id, p: stopInfo(net, id).p, label: stopInfo(net, id).name })));
   },
 
   onClick(e) {
@@ -331,14 +335,16 @@ export default {
     if (opt) {
       // Opción de bus: sus líneas, el poste donde subes y el último donde bajas (todo a la URL).
       const i = +opt.dataset.opt, o = this.options[i], net = app.net, f = o.legs[0], l = o.legs[o.legs.length - 1];
-      const code = (lg, j) => net.stops[lg.route.dirs[lg.dirIdx].stops[j]].code ?? null;
-      return this.step({ sel: i, via: viaOf(o), sube: code(f, f.from), baja: code(l, l.to), bz: null });
+      const code = (id) => stopInfo(net, id)?.code ?? null;
+      return this.step({ sel: i, via: viaOf(o), sube: code(f.fromId), baja: code(l.toId), bz: null });
     }
     if (t.closest("[data-back-opts]")) return back();
     const live = t.closest("[data-live]");
     if (live) {
       const l = this.options[this.sel].legs[+live.dataset.live];
-      go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.from, dest: l.to, to: app.params.dest });
+      // En la línea, subida y bajada por su índice del recorrido; si bajas en una provisional, la línea la propone
+      // ella misma a partir del destino.
+      go("route", { routeId: l.route.id, dirIdx: l.dirIdx, board: l.fromIdx, dest: l.toIdx, to: app.params.dest });
     }
   },
   // Tocar un destino popular en el mapa = elegirlo como origen/destino.
